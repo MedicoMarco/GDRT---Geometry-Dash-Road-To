@@ -3,6 +3,57 @@ import {planRun} from './connect-training.mjs';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const uidOK=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s);
 export const ledgerLimit=100000;
+
+// Independent evidence, never a training reward. Bounded for browser storage.
+export const attemptLimit=3000;
+const pct=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100;
+function validAttempt(r){
+  return r&&typeof r.profileId==='string'&&r.profileId.length>0&&r.profileId.length<=200&&
+    Number.isSafeInteger(r.levelId)&&r.levelId>22&&Number.isSafeInteger(r.timestamp)&&r.timestamp>0&&r.timestamp<=253402300799&&
+    pct(r.from)&&pct(r.to)&&r.from<=r.to&&['death','complete'].includes(r.end)&&
+    typeof r.practice==='boolean'&&typeof r.startPos==='boolean';
+}
+export function readAttempts(db){
+  const raw=db?.connectAttempts, entries=Object.create(null);
+  if(raw===undefined)return entries;
+  if(!raw||raw.v!==1||!raw.entries||typeof raw.entries!=='object'||Array.isArray(raw.entries))throw Error('Ungültige Attempt-Historie');
+  const pairs=Object.entries(raw.entries);
+  if(pairs.length>attemptLimit)throw Error('Attempt-Historie zu groß');
+  for(const [id,r] of pairs){
+    if(!uidOK(id)||!validAttempt(r))throw Error('Ungültiger Attempt');
+    entries[id]={profileId:r.profileId,levelId:r.levelId,timestamp:r.timestamp,from:r.from,to:r.to,end:r.end,practice:r.practice,startPos:r.startPos};
+  }
+  return entries;
+}
+export function attemptsFor(db,profileId,levelId){
+  return Object.entries(readAttempts(db)).filter(([,r])=>r.profileId===profileId&&r.levelId===levelId)
+    .map(([uid,r])=>({uid,...r})).sort((a,b)=>a.timestamp-b.timestamp||a.uid.localeCompare(b.uid));
+}
+function observeAttempt(run,p,owners,entries){
+  if(!run||!uidOK(run.uid)||run.eligible!==true||run.reportedIntegrity!=='clear')return null;
+  const r={profileId:p.id,levelId:run.levelId,timestamp:run.timestamp,from:run.from,to:run.to,end:run.end,practice:run.practice,startPos:run.startPos};
+  if(!validAttempt(r)||own(entries,run.uid)||(own(owners,run.uid)&&owners[run.uid]!==p.id))return null;
+  const key='g'+r.levelId,projects=p.train?.projects||{};
+  const project=own(projects,key)?projects[key]:null;
+  if(!project||project.key!==key||project.paused||project.arch||!Number.isFinite(project.created)||project.created<=0||r.timestamp*1000<project.created)return null;
+  return r;
+}
+// Practice checkpoint jumps are not guaranteed contiguous; exclude from these metrics.
+export function deathHeatmap(attempts,step=5,{mode='normal',minSamples=5}={}){
+  if(!Number.isInteger(step)||step<1||step>100||100%step!==0||!Number.isInteger(minSamples)||minSamples<1||!['normal','startpos'].includes(mode))throw Error('Ungültige Heatmap-Parameter');
+  const bins=Array.from({length:100/step},(_,i)=>({from:i*step,to:(i+1)*step,reached:0,deaths:0}));
+  const seen=new Set();
+  for(const r of attempts){
+    if(!validAttempt(r)||!uidOK(r.uid)||seen.has(r.uid)||r.practice||r.startPos!==(mode==='startpos'))continue;
+    seen.add(r.uid);
+    const first=Math.min(bins.length-1,Math.floor(r.from/step));
+    const last=Math.min(bins.length-1,Math.floor(r.to/step));
+    for(let i=first;i<=last;i++)bins[i].reached++;
+    if(r.end==='death')bins[last].deaths++;
+  }
+  return bins.map(b=>({...b,rate:b.reached?b.deaths/b.reached:null,reliable:b.reached>=minSamples}));
+}
+
 export function readLedger(db){
   const raw=db?.connectReceipts;
   const owners=Object.create(null);
@@ -21,6 +72,12 @@ export function mergeLedgers(backup,current){
   const owners={...readLedger(backup),...readLedger(current)};
   if(Object.keys(owners).length>ledgerLimit)throw Error('Buchungsnachweis zu groß');
   backup.connectReceipts={v:1,owners};
+  if(backup.connectAttempts!==undefined||current.connectAttempts!==undefined){
+    const entries={...readAttempts(backup),...readAttempts(current)};
+    if(Object.keys(entries).length>attemptLimit)throw Error('Attempt-Historie zu groß');
+    for(const [id,r] of Object.entries(entries))if(own(owners,id)&&owners[id]!==r.profileId)delete entries[id];
+    backup.connectAttempts={v:1,entries};
+  }
 }
 export function prepareBookings(db,profileId,snapshot){
   if(snapshot?.version!==3||snapshot.historySaved!==true)return {state:'diagnostic'};
@@ -29,19 +86,25 @@ export function prepareBookings(db,profileId,snapshot){
   if(!p||p.id!==profileId)return {state:'no-profile'};
   const capacity=ledgerLimit-Object.keys(owners).length;
   const bookings=[];
+  const entries=readAttempts(db);
+  let remaining=attemptLimit-Object.keys(entries).length,attemptsAdded=0,attemptsFull=false;
   let full=false;
   for(const run of snapshot.runs){
+    if(own(entries,run?.uid)&&entries[run.uid].profileId!==profileId)continue;
+    const observed=observeAttempt(run,p,owners,entries);
+    if(observed){if(remaining>0){entries[run.uid]=observed;remaining--;attemptsAdded++;}else attemptsFull=true;}
     const decision=planRun(run,p,p.train?.projects||{},owners);
     if(decision.state!=='eligible')continue;
-    if(bookings.length>=capacity){full=true;break;}
+    if(bookings.length>=capacity){full=true;continue;}
     owners[run.uid]=profileId;
     bookings.push({key:decision.key,record:{
       t:run.timestamp*1000,a:decision.from,b:decision.to,c:1,
       connectUid:run.uid,practice:run.practice,startPos:run.startPos
     }});
   }
-  if(!bookings.length)return {state:full?'ledger-full':'unchanged'};
+  if(!bookings.length&&!attemptsAdded)return {state:full?'ledger-full':'unchanged',attemptsFull};
   const draft=structuredClone(db);
   draft.connectReceipts={v:1,owners:{...owners}};
-  return {state:'prepared',draft,bookings,full};
+  if(attemptsAdded)draft.connectAttempts={v:1,entries:{...entries}};
+  return {state:'prepared',draft,bookings,full,attemptsAdded,attemptsFull};
 }

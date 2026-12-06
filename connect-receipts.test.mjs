@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mergeLedgers, prepareBookings, readLedger} from './connect-receipts.mjs';
+import {mergeLedgers, prepareBookings, readLedger, attemptsFor, deathHeatmap, readAttempts} from './connect-receipts.mjs';
 
 const run={uid:'0123456789abcdef0123456789abcdef',levelId:123,timestamp:1796550000,
   from:20,to:80,practice:true,startPos:true,end:'death',reportedIntegrity:'clear',eligible:true};
@@ -53,4 +53,43 @@ test('invalid ledger fails closed',()=>{
   for(const connectReceipts of [{v:1,owners:{bad:'p1'}},{v:2,owners:{}}]){
     assert.throws(()=>prepareBookings({...db,connectReceipts},'p1',snapshot([run])));
   }
+});
+
+test('short and zero-distance verified deaths are evidence only, not XP bookings',()=>{
+  const short={...run,from:0,to:0.25,practice:false,startPos:false};
+  const zero={...short,uid:second.uid,to:0};
+  const result=prepareBookings(db,'p1',snapshot([short,zero]));
+  assert.equal(result.state,'prepared');
+  assert.equal(result.bookings.length,0);
+  assert.equal(result.attemptsAdded,2);
+  assert.equal(attemptsFor(result.draft,'p1',123).length,2);
+  assert.equal(Object.keys(readLedger(result.draft)).length,0);
+  assert.equal(prepareBookings(result.draft,'p1',snapshot([short,zero])).state,'unchanged');
+  assert.equal(prepareBookings(result.draft,'p2',snapshot([short,zero])).state,'unchanged');
+  assert.deepEqual(result.draft.profiles,db.profiles);
+});
+test('heatmap counts only observed bins and separates startpos',()=>{
+  const a={...run,practice:false,startPos:false,from:0,to:5};
+  const b={...a,uid:second.uid,from:0,to:12};
+  const c={...a,uid:'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',from:10,to:10,startPos:true};
+  const result=prepareBookings(db,'p1',snapshot([a,b,c]));
+  const attempts=attemptsFor(result.draft,'p1',123);
+  const bins=deathHeatmap(attempts,5,{minSamples:2});
+  assert.deepEqual(bins.slice(0,4).map(x=>[x.reached,x.deaths,x.rate,x.reliable]),[[2,0,0,true],[2,1,0.5,true],[1,1,1,false],[0,0,null,false]]);
+  assert.equal(deathHeatmap(attempts,5,{mode:'startpos'})[2].deaths,1);
+});
+test('attempt store excludes unverified, old, untracked and paused runs',()=>{
+  for(const patch of [{eligible:false},{reportedIntegrity:'unknown'},{levelId:124},{timestamp:1},{end:'quit'}]){
+    assert.equal(prepareBookings(db,'p1',snapshot([{...run,...patch}])).state,'unchanged');
+  }
+  const paused=structuredClone(db);paused.profiles.p1.train.projects.g123.paused=true;
+  assert.equal(prepareBookings(paused,'p1',snapshot([run])).state,'unchanged');
+});
+test('backup merge retains attempt evidence and current ownership',()=>{
+  const short={...run,from:0,to:0.25};
+  const current=prepareBookings(db,'p1',snapshot([short])).draft;
+  const past=structuredClone(db);
+  mergeLedgers(past,current);
+  assert.equal(readAttempts(past)[short.uid].profileId,'p1');
+  assert.equal(prepareBookings(past,'p2',snapshot([short])).state,'unchanged');
 });
