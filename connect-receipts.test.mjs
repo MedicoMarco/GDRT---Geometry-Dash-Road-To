@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mergeLedgers, prepareBookings, readLedger, attemptsFor, deathHeatmap, readAttempts} from './connect-receipts.mjs';
+import {mergeLedgers, prepareBookings, readLedger, attemptsFor, deathHeatmap, readAttempts, heatmapHtml} from './connect-receipts.mjs';
 
 const run={uid:'0123456789abcdef0123456789abcdef',levelId:123,timestamp:1796550000,
   from:20,to:80,practice:true,startPos:true,end:'death',reportedIntegrity:'clear',eligible:true};
@@ -92,4 +92,13 @@ test('backup merge retains attempt evidence and current ownership',()=>{
   mergeLedgers(past,current);
   assert.equal(readAttempts(past)[short.uid].profileId,'p1');
   assert.equal(prepareBookings(past,'p2',snapshot([short])).state,'unchanged');
+});
+
+test('heatmap displays missing data, mode separation and sample confidence',()=>{
+  const data=prepareBookings(db,'p1',snapshot([{...run,practice:false,startPos:false,from:0,to:2}])).draft;
+  const markup=heatmapHtml(data,'p1',123);
+  assert.match(markup,/1 beobachtete Attempts/);
+  assert.match(markup,/0–5 %: 1 Tode \/ 1 erreicht · 100 % · kleine Stichprobe/);
+  assert.match(markup,/5–10 %: 0 Tode \/ 0 erreicht · keine Daten/);
+  assert.match(heatmapHtml(data,'p2',123),/0 beobachtete Attempts/);
 });

@@ -68,7 +68,7 @@ export function readLedger(db){
   return owners;
 }
 export function mergeLedgers(backup,current){
-  if(backup.connectReceipts===undefined&&current.connectReceipts===undefined)return;
+  if(backup.connectReceipts===undefined&&current.connectReceipts===undefined&&backup.connectAttempts===undefined&&current.connectAttempts===undefined)return;
   const owners={...readLedger(backup),...readLedger(current)};
   if(Object.keys(owners).length>ledgerLimit)throw Error('Buchungsnachweis zu groß');
   backup.connectReceipts={v:1,owners};
@@ -107,4 +107,22 @@ export function prepareBookings(db,profileId,snapshot){
   draft.connectReceipts={v:1,owners:{...owners}};
   if(attemptsAdded)draft.connectAttempts={v:1,entries:{...entries}};
   return {state:'prepared',draft,bookings,full,attemptsAdded,attemptsFull};
+}
+
+export function heatmapHtml(db,profileId,levelId){
+  const attempts=attemptsFor(db,profileId,levelId);
+  const scope=Object.keys(readAttempts(db)).length;
+  const panel=(mode,label)=>{
+    const bins=deathHeatmap(attempts,5,{mode,minSamples:5});
+    const count=attempts.filter(r=>!r.practice&&r.startPos===(mode==='startpos')).length;
+    const reliable=bins.filter(b=>b.reliable&&b.deaths>0).sort((a,b)=>b.rate-a.rate||b.reached-a.reached||a.from-b.from).slice(0,3);
+    const color=b=>b.rate===null?'#596174':`hsl(${Math.round(120*(1-b.rate))} 65% ${b.reliable?42:31}%)`;
+    const cells=bins.map(b=>{
+      const rate=b.rate===null?'keine Daten':Math.round(b.rate*100)+' %';
+      const desc=b.from+'–'+b.to+' %: '+b.deaths+' Tode / '+b.reached+' erreicht · '+rate+(b.reached&&!b.reliable?' · kleine Stichprobe':'');
+      return `<span aria-label="${desc}" title="${desc}" style="display:block;min-width:0;height:26px;border-radius:3px;background:${color(b)};${b.reached&&!b.reliable?'opacity:.65;border:1px dashed currentColor':''}"></span>`;
+    }).join('');
+    return `<div style="margin-top:12px"><div class="row"><b>${label}</b><span class="note">${count} beobachtete Attempts</span></div><div style="display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;margin:6px 0" role="group" aria-label="Heatmap ${label}">${cells}</div><div style="display:flex;justify-content:space-between" class="note"><span>0 %</span><span>25 %</span><span>50 %</span><span>75 %</span><span>100 %</span></div>${reliable.length?`<p class="note" style="margin-bottom:4px">Höchste beobachtete Fehlerquoten (mind. 5 erreichte Attempts):</p>${reliable.map(b=>`<div class="row"><b>${b.from}–${b.to} %</b><span class="note">${b.deaths}/${b.reached} Tode · ${Math.round(b.rate*100)} %</span></div>`).join('')}`:'<p class="note">Noch keine ausreichend belegte Schwachstelle.</p>'}<details><summary class="note">Alle Abschnitte und Stichproben</summary><div style="max-height:240px;overflow:auto">${bins.map(b=>`<div class="row"><span>${b.from}–${b.to} %</span><span class="note">${b.deaths}/${b.reached} Tode · ${b.rate===null?'–':Math.round(b.rate*100)+' %'}${b.reached&&!b.reliable?' · vorläufig':''}</span></div>`).join('')}</div></details></div>`;
+  };
+  return `<div class="box" id="deathHeatmap" style="margin-bottom:14px"><h3 style="margin-top:0">Death Heatmap</h3><p class="note">Tode relativ zu erreichten 5-%-Abschnitten. Nur von Connect freigegebene, gespeicherte Versuche; kein vollständiger Attempt-Zähler. Grau = keine Daten, gestrichelt = weniger als 5 Beobachtungen, grün = niedrige und rot = hohe Fehlerquote. Practice mit Checkpoint-Sprüngen wird nicht als durchgehender Run gewertet.</p>${scope>=attemptLimit?'<p class="warn">Attempt-Historie voll. Neue Versuche können fehlen; Trainingsbuchungen bleiben unabhängig.</p>':''}${panel('normal','Normal Mode')}${panel('startpos','Startpos')}</div>`;
 }

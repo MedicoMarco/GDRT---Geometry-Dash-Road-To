@@ -231,8 +231,9 @@ if (typeof document !== 'undefined') {
           const result=host.book(window,snapshot);
           if(result.state==='booked'){
             refreshProfiles();
-            el('bookState').textContent=result.count+' Run(s) gebucht · +'+result.xp+' XP'+(result.full?' · Buchungsnachweis voll':'');
-          }else if(result.state==='ledger-full')el('bookState').textContent='Buchungsnachweis voll.';
+            el('bookState').textContent=result.count+' Run(s) gebucht · +'+result.xp+' XP'+(result.attemptsAdded?' · '+result.attemptsAdded+' Attempts erfasst':'')+(result.full?' · Buchungsnachweis voll':'')+(result.attemptsFull?' · Attempt-Historie voll':'');
+          }else if(result.attemptsFull)el('bookState').textContent='Attempt-Historie voll; Trainingsbuchung bleibt aktiv.';
+          else if(result.state==='ledger-full')el('bookState').textContent='Buchungsnachweis voll.';
           else if(result.state==='storage-error')el('bookState').textContent='Buchung fehlgeschlagen. Beim nächsten Abruf wird sie erneut versucht.';
           else if(result.state==='ledger-error')el('bookState').textContent='Buchungsnachweis ungültig. Buchung gesperrt.';
           else if(result.state==='stale'){

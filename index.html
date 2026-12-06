@@ -697,6 +697,7 @@ const CLS=["easy","medium","hard","insane","extreme"];
 const clsOf=l=>{const d=(l.df||"").toLowerCase();for(const c of ["extreme","insane","hard","medium","easy"])if(d.includes(c))return c;return l.r?"extreme":null};
 // Speicher
 const DBK="gdprofiles",DBV=2;let DB=null,DBNOTE=null,storedProfile=null;
+let gdrtAttemptModule=null;
 // Gespeicherte Profile laden. Beschädigte Daten werden nie stillschweigend überschrieben, sondern vorher als Kopie gesichert.
 {let raw=null;try{storedProfile=raw=localStorage.getItem(DBK)}catch(e){}
  try{DB=JSON.parse(raw||"null")}catch(e){DB=null;if(raw){try{localStorage.setItem("gdcorrupt",raw);DBNOTE="Die gespeicherten Profildaten waren beschädigt. Eine Kopie wurde gesichert (Speicherschlüssel „gdcorrupt“), es startet ein leeres Profil. Falls du ein Backup hast, kannst du es unter Settings wiederherstellen."}catch(x){DBNOTE="Die gespeicherten Profildaten waren beschädigt und konnten nicht gesichert werden."}}}
@@ -838,7 +839,7 @@ $("setP").addEventListener("click",async e=>{const b=e.target.closest("button");
   try{
    const saved=JSON.parse(localStorage.getItem("gdbackup"))?.db;
    if(!saved?.profiles){M.textContent="Kein Backup vorhanden.";return}
-   if(saved.connectReceipts!==undefined||DB.connectReceipts!==undefined){
+   if(saved.connectReceipts!==undefined||DB.connectReceipts!==undefined||saved.connectAttempts!==undefined||DB.connectAttempts!==undefined){
     const receipts=await import("./connect-receipts.mjs");
     receipts.mergeLedgers(saved,DB);
    }
@@ -973,6 +974,12 @@ function gdrtEvidenceHtml(pr){
  const next=ranked[0];
  return `<div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Abschnittsanalyse</h3><p class="note">Nur gespeicherte Runs; Teilabdeckung ist kein Fehlversuch. Ohne vollständige Versuchsdaten ist keine Erfolgsquote messbar.</p>${sections.map(x=>`<div style="margin:8px 0"><div class="row"><b>${x.a}–${x.b} %</b><span class="note">${x.passes} vollständig · ${x.partial} teilweise</span></div><div class="prog"><i style="width:${x.observed?100*x.passes/x.observed:0}%"></i></div></div>`).join("")}${next?`<p><b>Nächstes Trainingsziel:</b> ${next.t.a}–${next.t.b} % · noch ${next.remaining} Erfolge</p>`:""}</div>`;
 }
+function gdrtHeatmapHtml(pr){
+ const box=message=>'<div class="box" id="deathHeatmap"><h3 style="margin-top:0">Death Heatmap</h3><p class="note">'+message+'</p></div>';
+ if(!/^g[0-9]+$/.test(pr.key)||Number(pr.key.slice(1))<=22)return box('Für diese Level-ID sind keine eindeutigen Connect-Daten verfügbar.');
+ if(!gdrtAttemptModule)return box(location.protocol==="file:"?'Heatmap ist in der gehosteten Website verfügbar.':'Attempt-Auswertung wird geladen oder ist nicht verfügbar.');
+ try{return gdrtAttemptModule.heatmapHtml(DB,P.id,Number(pr.key.slice(1)))}catch(e){return box('Attempt-Historie konnte nicht gelesen werden.')}
+}
 // Darstellung Training
 function tline(pr){const hs=pr.hard.map(h=>`<rect x="${h.a}" y="0" width="${h.b-h.a}" height="9" fill="#ef4444aa"/>`).join(""),ok=union(pr).map(v=>`<rect x="${v[0]}" y="12" width="${v[1]-v[0]}" height="9" fill="#22d3ee99"/>`).join(""),mk=pr.marks.map(m=>`<rect x="${m.at}" y="0" width=".6" height="22" fill="#fff9"/>`).join("");
  return `<svg viewBox="0 0 100 22" preserveAspectRatio="none" style="width:100%;height:36px;background:var(--p2);border-radius:8px">${hs}${ok}${mk}</svg><div class="note"><span style="color:#ef4444">■</span> schwere Stellen · <span style="color:var(--ac2)">■</span> von dir geschaffte Bereiche · <span>│</span> Marker</div>`}
@@ -1010,7 +1017,7 @@ function renderTrain(){let migrated=false;for(const p of projs())if(gdrtMigrateT
  ${gdrtStartposHtml(l)}<div class="stats" style="margin-top:14px">${[["Learning",Math.round(lp(pr)*100)+" %"],["Consistency",pr.lpDone?Math.round(cp(pr)*100)+" %":"🔒"],["Ziele erledigt",pr.tasks.filter(t=>t.s=="done").length],["Erfolgreiche Runs",sumC(pr)],["Bester Run ab Start",best0?best0+" %":"–"],["Längster Run",longest?longest+" %":"–"]].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join("")}</div>
  <div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Run eintragen</h3><p class="note">Trage einen erfolgreichen Run ein. Alle Ziele, die vollständig in diesem einen Run liegen, werden automatisch erledigt. Getrennte Runs werden nicht zusammengerechnet.</p><div class="row"><input id="rA" class="inp" type="number" min="0" max="99" placeholder="von %" style="width:90px"><input id="rB" class="inp" type="number" min="1" max="100" placeholder="bis %" style="width:90px"><input id="rC" class="inp" type="number" min="1" max="50" value="1" title="Anzahl" style="width:70px"><button class="go" style="margin:0;width:auto;padding:9px 16px" id="rGo" ${pr.paused?"disabled":""}>Als erfolgreich eintragen</button></div>${pr.runs.length?`<div class="note" style="margin-top:8px">Letzte Runs: ${pr.runs.slice(-5).reverse().map((r,i)=>`${r.a}–${r.b} %${r.c>1?" ×"+r.c:""} <button class="lk" data-rr="${pr.runs.length-1-i}" style="padding:1px 8px;min-height:0">✕</button>`).join(" · ")}</div>`:""}<div id="trBan"></div></div>
  <div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Fortschritt im Level</h3>${tline(pr)}</div>
- ${gdrtEvidenceHtml(pr)}<details class="box" style="margin-bottom:14px"><summary>Levelstruktur festlegen (optional)</summary><p class="note">${b.src=="marker"?"Aufgaben basieren auf deinen Markern.":"Abschnittsgrenzen werden nicht automatisch erkannt und nie erfunden. Aktuell wird prozentbasiert aufgeteilt."} Trage bekannte Punkte ein (zum Beispiel „Drop“ bei 22 %) und schwere Stellen, dann entstehen passendere Aufgaben.</p>${pr.marks.map((x,i)=>`<div class="row" style="margin:4px 0"><b>${x.at} %</b><span class="note" style="flex:1">${esc(x.label)}</span><button class="lk" data-md="${i}">Entfernen</button></div>`).join("")}<div class="row"><input id="mAt" class="inp" type="number" min="1" max="99" placeholder="bei %" style="width:84px"><input id="mLb" class="inp" placeholder="Name (z. B. Drop)" maxlength="40" style="flex:1;min-width:120px"><button class="lk" id="mAdd">Marker hinzufügen</button></div>${pr.hard.map((h,i)=>`<div class="row" style="margin:4px 0"><b>${h.a}–${h.b} %</b><span class="note" style="flex:1">schwer ${esc(h.note)}</span><button class="lk" data-hd="${i}">Entfernen</button></div>`).join("")}<div class="row" style="margin-top:6px"><input id="hA" class="inp" type="number" min="0" max="100" placeholder="schwer von %" style="width:110px"><input id="hB" class="inp" type="number" min="0" max="100" placeholder="bis %" style="width:84px"><input id="hN" class="inp" placeholder="Notiz" maxlength="100" style="flex:1;min-width:100px"><button class="lk" id="hAdd">Stelle hinzufügen</button></div></details>
+ ${gdrtEvidenceHtml(pr)}${gdrtHeatmapHtml(pr)}<details class="box" style="margin-bottom:14px"><summary>Levelstruktur festlegen (optional)</summary><p class="note">${b.src=="marker"?"Aufgaben basieren auf deinen Markern.":"Abschnittsgrenzen werden nicht automatisch erkannt und nie erfunden. Aktuell wird prozentbasiert aufgeteilt."} Trage bekannte Punkte ein (zum Beispiel „Drop“ bei 22 %) und schwere Stellen, dann entstehen passendere Aufgaben.</p>${pr.marks.map((x,i)=>`<div class="row" style="margin:4px 0"><b>${x.at} %</b><span class="note" style="flex:1">${esc(x.label)}</span><button class="lk" data-md="${i}">Entfernen</button></div>`).join("")}<div class="row"><input id="mAt" class="inp" type="number" min="1" max="99" placeholder="bei %" style="width:84px"><input id="mLb" class="inp" placeholder="Name (z. B. Drop)" maxlength="40" style="flex:1;min-width:120px"><button class="lk" id="mAdd">Marker hinzufügen</button></div>${pr.hard.map((h,i)=>`<div class="row" style="margin:4px 0"><b>${h.a}–${h.b} %</b><span class="note" style="flex:1">schwer ${esc(h.note)}</span><button class="lk" data-hd="${i}">Entfernen</button></div>`).join("")}<div class="row" style="margin-top:6px"><input id="hA" class="inp" type="number" min="0" max="100" placeholder="schwer von %" style="width:110px"><input id="hB" class="inp" type="number" min="0" max="100" placeholder="bis %" style="width:84px"><input id="hN" class="inp" placeholder="Notiz" maxlength="100" style="flex:1;min-width:100px"><button class="lk" id="hAdd">Stelle hinzufügen</button></div></details>
  <div class="row" style="margin-bottom:14px"><button class="modeb ${m=="learn"?"on":""}" data-mode="learn"><b>LEARNING PHASE</b><span>${open.length?open.length+" Lernziele offen":"abgeschlossen"} · maximal 25 % je Lernziel</span></button><button class="modeb ${m=="cons"?"on":""} ${pr.lpDone?"":"lock"}" data-mode="cons"><b>${pr.lpDone?"":"🔒 "}CONSISTENCY BUILDER</b><span>${pr.lpDone?"40–100 % · 5–6 Erfolge je Ziel":"nach der Learning Phase"}</span></button></div>${body}${pick}`;
  AC($("trAdd"),"Demon suchen …",i=>startTraining(L[i]));animBars($("trC"))}
 function askTask(tid){const pr=PR(),t=tid?pr.tasks.find(x=>x.id==tid):null,m=pr.mode;
@@ -1407,7 +1414,8 @@ let connectReceipts,connectLoading,bookingChange=Promise.resolve();
 function loadConnect(){
  if(location.protocol==="file:"||!window.gdrtConnect)return;
  return connectLoading??=import("./connect-receipts.mjs").then(receipts=>{
-  connectReceipts=receipts;
+  connectReceipts=receipts;gdrtAttemptModule=receipts;
+  if(!$("train").classList.contains("hid"))renderTrain();
   connectFrame.src="./connect-preview.html";
  }).catch(error=>{
   connectLoading=null;
@@ -1469,7 +1477,7 @@ window.gdrtConnect={
   let booking;
   try{booking=connectReceipts.prepareBookings(DB,P.id,snapshot)}catch{return {state:"ledger-error"}}
   if(booking.state!=="prepared")return booking;
-  const {draft,bookings,full}=booking;
+  const {draft,bookings,full,attemptsAdded,attemptsFull}=booking;
   const original=P,before=totalXP(),earned=[];
   let xp;
   try{
@@ -1492,7 +1500,7 @@ window.gdrtConnect={
    if(!$("train").classList.contains("hid"))renderTrain();
    if(!$("prof").classList.contains("hid"))renderProf();
   }catch(e){console.error(e)}
-  return {state:"booked",count:bookings.length,xp,full};
+  return {state:"booked",count:bookings.length,xp,full,attemptsAdded,attemptsFull};
  }
 };
 $("connectOpen").onclick=()=>{
@@ -1503,5 +1511,6 @@ $("connectOpen").onclick=()=>{
  $("connectOpen").textContent=connectPanel.hidden?"Live-Ansicht öffnen":"Live-Details einklappen";
 };
 Object.assign(window,{askDone,startTraining,editProfile,L});window.__ready=true;
+if(location.protocol!=="file:")import("./connect-receipts.mjs").then(m=>{gdrtAttemptModule=m;if(!$("train").classList.contains("hid"))renderTrain()}).catch(e=>console.warn("Attempt-Auswertung nicht verfügbar",e));
 })().catch(e=>{document.body.insertAdjacentHTML("afterbegin","<pre style='color:#e5484d;padding:12px;white-space:pre-wrap'>Startfehler: "+String(e&&e.message||e).replace(/[<&]/g,"")+"</pre>");console.error(e)});
 </script></body></html>

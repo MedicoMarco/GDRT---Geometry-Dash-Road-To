@@ -95,6 +95,10 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   let db=await storage();
   assert.deepEqual(Object.keys(db.connectReceipts.owners),[uid('1')]);
   assert.equal(project(db).runs.length,1);
+  assert.equal(db.connectAttempts.entries[uid('1')].to,12);
+  await page.locator('#deathHeatmap').getByText('Normal Mode',{exact:true}).waitFor();
+  assert.match(await page.locator('#deathHeatmap').textContent(),/1 beobachtete Attempts/);
+  assert.match(await page.locator('#deathHeatmap [title]').nth(2).getAttribute('title'),/1 Tode \/ 1 erreicht/);
   assert.deepEqual(project(db).tasks.map(x=>x.s),['done','open']);
   assert.equal(db.profiles.p1.xpLog.reduce((sum,x)=>sum+x.xp,0),68);
 
