@@ -1,5 +1,4 @@
-// Pure transaction preparation for future verified telemetry imports.
-// This module does not write browser storage, award XP or authorize imports.
+// Prepare a draft that the profile editor can apply and commit in one write.
 import {planRun} from './connect-training.mjs';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const uidOK=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s);
@@ -17,18 +16,32 @@ export function readLedger(db){
   }
   return owners;
 }
-export function prepareReceipt(db,profileId,run){
+export function mergeLedgers(backup,current){
+  if(backup.connectReceipts===undefined&&current.connectReceipts===undefined)return;
+  const owners={...readLedger(backup),...readLedger(current)};
+  if(Object.keys(owners).length>ledgerLimit)throw Error('Buchungsnachweis zu groß');
+  backup.connectReceipts={v:1,owners};
+}
+export function prepareBookings(db,profileId,snapshot){
+  if(snapshot?.version!==3||snapshot.historySaved!==true)return {state:'diagnostic'};
   const owners=readLedger(db);
   const p=own(db?.profiles,profileId)?db.profiles[profileId]:null;
-  if(p?.id!==profileId)return {state:'no-profile'};
-  const decision=planRun(run,p,p?.train?.projects||{},owners);
-  if(decision.state!=='awaiting-verification')return decision;
-  if(Object.keys(owners).length>=ledgerLimit)return {state:'ledger-full'};
-  // Prepare a clone only. A trusted future integration must apply actual
-  // training changes to this same clone and commit both in one write.
-  // Never publish the clone by itself.
+  if(!p||p.id!==profileId)return {state:'no-profile'};
+  const capacity=ledgerLimit-Object.keys(owners).length;
+  const bookings=[];
+  let full=false;
+  for(const run of snapshot.runs){
+    const decision=planRun(run,p,p.train?.projects||{},owners);
+    if(decision.state!=='eligible')continue;
+    if(bookings.length>=capacity){full=true;break;}
+    owners[run.uid]=profileId;
+    bookings.push({key:decision.key,record:{
+      t:run.timestamp*1000,a:decision.from,b:decision.to,c:1,
+      connectUid:run.uid,practice:run.practice,startPos:run.startPos
+    }});
+  }
+  if(!bookings.length)return {state:full?'ledger-full':'unchanged'};
   const draft=structuredClone(db);
-  owners[run.uid]=profileId;
   draft.connectReceipts={v:1,owners:{...owners}};
-  return {state:'staged-only',decision,draft};
+  return {state:'prepared',draft,bookings,full};
 }

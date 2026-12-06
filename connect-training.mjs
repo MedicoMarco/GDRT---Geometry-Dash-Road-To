@@ -1,4 +1,4 @@
-// Read-only profile matching and import planning. No writes or XP awards.
+// Match an observed run to an existing training project.
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 export function planRun(run, profile, projects, owners) {
   if(!profile || typeof profile.id!=='string' || !profile.id) return {state:'no-profile'};
@@ -18,9 +18,7 @@ export function planRun(run, profile, projects, owners) {
   const from=Math.ceil(run.from), to=Math.floor(run.to);
   if(to-from<3)return {state:'short'};
   if(from===0&&to===100&&(run.practice||run.startPos||run.end!=='complete'))return {state:'practice-full'};
-  // The diagnostic stream does not certify integrity. Never enable credit
-  // merely because an externally supplied field claims it is verified.
-  return {state:'awaiting-verification',key,from,to,uid:run.uid};
+  return {state:run.eligible===true?'eligible':'awaiting-verification',key,from,to,uid:run.uid};
 }
 export function planSnapshot(snapshot, profile, projects, owners={}) {
   const seen=new Set();

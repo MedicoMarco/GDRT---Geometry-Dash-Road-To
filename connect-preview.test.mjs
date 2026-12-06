@@ -12,3 +12,14 @@ const durable={...base,version:2,historySaved:true,runs:[durableRun]};
 test('persistent history retains id, timestamp, mode but not verified credit',()=>{const v=decodeSnapshot(durable);assert.equal(v.historySaved,true);assert.equal(v.runs[0].uid,durableRun.uid);assert.equal(v.runs[0].timestamp,durableRun.timestamp);assert.equal(v.runs[0].startPos,true);assert.equal(v.runs[0].integrity,'unknown');});
 test('reject duplicate or malformed persistent IDs and missing metadata',()=>{for(const r of [[durableRun,durableRun],[{...durableRun,uid:'bad'}],[{...durableRun,timestamp:0}],[{...durableRun,practice:undefined}]])assert.throws(()=>decodeSnapshot({...durable,runs:r}));assert.throws(()=>decodeSnapshot({...durable,historySaved:undefined}));});
 test('storage failure and older snapshots are distinguishable',()=>{assert.equal(decodeSnapshot({...durable,historySaved:false}).historySaved,false);assert.equal(decodeSnapshot(base).historySaved,null);});
+
+test('only saved v3 candidates with consistent Eclipse status are eligible',()=>{
+  const candidate={...durableRun,integrity:'clear',eligible:true};
+  const v3={...durable,version:3,runs:[candidate]};
+  assert.equal(decodeSnapshot(v3).runs[0].eligible,true);
+  assert.equal(decodeSnapshot({...v3,version:2}).runs[0].eligible,false);
+  assert.equal(decodeSnapshot({...v3,historySaved:false}).runs[0].eligible,false);
+  for(const fields of [{integrity:'assisted'},{integrity:'unknown'},{eligible:'true'},{end:'quit'}]){
+    assert.throws(()=>decodeSnapshot({...v3,runs:[{...candidate,...fields}]}));
+  }
+});
