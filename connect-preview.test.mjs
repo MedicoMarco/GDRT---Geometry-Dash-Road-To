@@ -23,3 +23,11 @@ test('only saved v3 candidates with consistent Eclipse status are eligible',()=>
     assert.throws(()=>decodeSnapshot({...v3,runs:[{...candidate,...fields}]}));
   }
 });
+
+test('only v3 can explicitly offer a persistent pairing code',()=>{
+  assert.equal(decodeSnapshot(durable).persistentPairing,false);
+  assert.equal(decodeSnapshot({...durable,persistentPairing:true}).persistentPairing,false);
+  const v3={...durable,version:3,runs:[]};
+  assert.equal(decodeSnapshot({...v3,persistentPairing:'true'}).persistentPairing,false);
+  assert.equal(decodeSnapshot({...v3,persistentPairing:true}).persistentPairing,true);
+});

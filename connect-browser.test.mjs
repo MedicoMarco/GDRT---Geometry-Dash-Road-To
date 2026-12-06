@@ -22,7 +22,7 @@ const tokenA='a'.repeat(64),tokenB='b'.repeat(64);
 test('book from the Training tab, retry storage failure, and re-pair without replaying XP', {timeout:60_000}, async t=>{
   const files=new Map([['index.html','text/html'],['connect-preview.html','text/html'],
     ['connect-preview.mjs','text/javascript'],['connect-receipts.mjs','text/javascript'],
-    ['connect-training.mjs','text/javascript']]);
+    ['connect-training.mjs','text/javascript'],['connect-pairing.mjs','text/javascript']]);
   const server=createServer(async (req,res)=>{
     const file=req.url.slice(1)||'index.html';
     const type=files.get(file);
@@ -46,14 +46,14 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   page.on('pageerror',error=>errors.push(error.message));
   const consoleErrors=[];
   page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text())});
-  let token=tokenA,offline=false,denied=0;
+  let token=tokenA,offline=false,denied=0,persistentPairing=false;
   let runs=[run('1'),run('2',{integrity:'assisted',eligible:false}),run('3',{integrity:'unknown',eligible:false}),
     run('4',{practice:true,to:100,end:'complete'})];
   await page.route('http://127.0.0.1:28491/v1/snapshot',async route=>{
     if(offline){await route.abort('connectionrefused');return}
     const ok=route.request().headers().authorization==='Bearer '+token;
     if(!ok)denied++;
-    await route.fulfill({status:ok?200:401,json:snapshot(runs)});
+    await route.fulfill({status:ok?200:401,json:{...snapshot(runs),persistentPairing}});
   });
   const ready=p=>p.waitForFunction(()=>window.__ready===true);
   const storage=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gdprofiles')));
@@ -143,5 +143,45 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   await reloaded.getByText('0 buchbare Runs',{exact:true}).waitFor();
   assert.deepEqual(project(await storage()).runs,project(db).runs);
   assert.deepEqual((await storage()).profiles.p1.xpLog,db.profiles.p1.xpLog);
+
+  await reloaded.locator('#disconnect').click();
+  await reloaded.locator('#remember').check();
+  await pair(reloaded,tokenB);
+  await reloaded.getByText('Für eine dauerhafte Kopplung brauchst du Connect v0.1.5.',{exact:true}).waitFor();
+  assert.equal(await reloaded.locator('#forget').isVisible(),false);
+  persistentPairing=true;
+  await pair(reloaded,tokenB);
+  await reloaded.getByText('Kopplung auf diesem Browser gespeichert.',{exact:true}).waitFor();
+  assert.ok(!(await page.evaluate(()=>localStorage.getItem('gdprofiles'))).includes(tokenB));
+
+  await page.reload();
+  await ready(page);
+  const remembered=await open();
+  await remembered.getByText('Verbunden · Live',{exact:true}).waitFor();
+  assert.equal(await remembered.locator('#token').inputValue(),'');
+  assert.equal(await remembered.locator('#book').isChecked(),false);
+  offline=true;
+  await remembered.getByText('Keine Verbindung · erneuter Versuch',{exact:false}).waitFor();
+  offline=false;
+  await remembered.getByText('Verbunden · Live',{exact:true}).waitFor();
+  assert.deepEqual((await storage()).profiles.p1.xpLog,db.profiles.p1.xpLog);
+
+  token=tokenA;
+  await remembered.getByText('Kopplung abgelaufen.',{exact:false}).waitFor();
+  await remembered.locator('#forget').waitFor({state:'hidden'});
+  await page.reload();
+  await ready(page);
+  const unpaired=await open();
+  await unpaired.getByText('Getrennt',{exact:true}).waitFor();
+  await unpaired.locator('#remember').check();
+  await pair(unpaired,tokenA);
+  await unpaired.getByText('Kopplung auf diesem Browser gespeichert.',{exact:true}).waitFor();
+  await unpaired.locator('#forget').click();
+  await unpaired.getByText('Kopplung entfernt.',{exact:true}).waitFor();
+  await page.reload();
+  await ready(page);
+  const forgotten=await open();
+  await forgotten.getByText('Getrennt',{exact:true}).waitFor();
+  assert.equal(await forgotten.locator('#forget').isVisible(),false);
   assert.deepEqual(errors,[]);
 });
