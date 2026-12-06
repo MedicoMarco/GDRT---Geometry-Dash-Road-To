@@ -46,14 +46,14 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   page.on('pageerror',error=>errors.push(error.message));
   const consoleErrors=[];
   page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text())});
-  let token=tokenA,offline=false,denied=0,persistentPairing=false;
+  let token=tokenA,offline=false,denied=0,persistentPairing=false,percent=4;
   let runs=[run('1'),run('2',{integrity:'assisted',eligible:false}),run('3',{integrity:'unknown',eligible:false}),
     run('4',{practice:true,to:100,end:'complete'})];
   await page.route('http://127.0.0.1:28491/v1/snapshot',async route=>{
     if(offline){await route.abort('connectionrefused');return}
     const ok=route.request().headers().authorization==='Bearer '+token;
     if(!ok)denied++;
-    await route.fulfill({status:ok?200:401,json:{...snapshot(runs),persistentPairing}});
+    await route.fulfill({status:ok?200:401,json:{...snapshot(runs),persistentPairing,percent}});
   });
   const ready=p=>p.waitForFunction(()=>window.__ready===true);
   const storage=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gdprofiles')));
@@ -66,7 +66,7 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   const open=async()=>{
     await page.locator('nav [data-t="train"]').click();
     await page.locator('#connectOpen').click();
-    await page.waitForFunction(()=>document.querySelector('#connectDialog').open,{},{timeout:5000}).catch(async error=>{
+    await page.waitForFunction(()=>!document.querySelector('#connectPanel').hidden,{},{timeout:5000}).catch(async error=>{
       const state=await page.evaluate(()=>({toast:document.querySelector('#tst')?.textContent,
         src:document.querySelector('#connectFrame').src}));
       throw new Error(JSON.stringify({state,errors,consoleErrors}),{cause:error});
@@ -98,6 +98,17 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   assert.equal(project(db).runs.length,1);
   assert.deepEqual(project(db).tasks.map(x=>x.s),['done','open']);
   assert.equal(db.profiles.p1.xpLog.reduce((sum,x)=>sum+x.xp,0),68);
+
+  await page.getByRole('button',{name:'Live-Details einklappen'}).click();
+  await frame.locator('#token').waitFor({state:'hidden'});
+  percent=34.4;
+  runs=[...runs,run('6',{integrity:'assisted',eligible:false,to:34.4})];
+  await page.locator('#connectPercent').getByText('34,4 %',{exact:true}).waitFor();
+  await page.locator('#connectLastRun').getByText('Cheat erkannt',{exact:false}).waitFor();
+  assert.equal(await page.locator('#connectProgress').evaluate(el=>el.value),34.4);
+  assert.match(await page.locator('#connectBooking').textContent(),/Buchung aktiv/);
+  assert.deepEqual(await storage(),db);
+  await page.getByRole('button',{name:'Live-Ansicht öffnen'}).click();
 
   await page.evaluate(id=>{
     const write=Storage.prototype.setItem;
@@ -156,6 +167,9 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
 
   await page.reload();
   await ready(page);
+  await page.locator('nav [data-t="train"]').click();
+  await page.locator('#connectStatus').getByText('Verbunden · Live',{exact:true}).waitFor();
+  assert.equal(await page.locator('#connectPanel').isVisible(),false);
   const remembered=await open();
   await remembered.getByText('Verbunden · Live',{exact:true}).waitFor();
   assert.equal(await remembered.locator('#token').inputValue(),'');

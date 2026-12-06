@@ -79,6 +79,12 @@ if (typeof document !== 'undefined') {
   }
   const stop = () => { ++generation; clearTimeout(timer); controller?.abort(); controller=null; };
   const report = v => ({clear:'Keine Auffälligkeit gemeldet',assisted:'Cheat erkannt',unknown:'Status unbekannt'}[v] || 'Status unbekannt');
+  let connectionStatus='Getrennt';
+  function updateConnection(message,snapshot=null,last=null){
+    connectionStatus=message;
+    if(el('state').textContent!==message)el('state').textContent=message;
+    host?.live?.(window,message,snapshot,booking,last);
+  }
   const display = s => {
     latest=s;
     const planned=decisions(s);
@@ -89,6 +95,12 @@ if (typeof document !== 'undefined') {
     el('integrity').textContent = 'Eclipse/GD: '+report(s.reportedIntegrity);
     el('history').textContent = s.historySaved===true ? 'Lokale Historie: gespeichert · '+s.runs.length+' / 500' : s.historySaved===false?'Lokale Historie: Speicherfehler – GD-Log prüfen':'Ältere Mod-Version · nur RAM';
     el('runs').textContent = planned.slice().reverse().map(({run:r,decision:d})=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r.reportedIntegrity)+' · '+(labels[d.state]||'Ungeprüft')).join('\n')||'–';
+    const last=planned.findLast(({run})=>run.end==='death'||run.end==='complete');
+    updateConnection(connectionStatus,s,last&&{
+      range:last.run.from.toLocaleString('de-DE',{maximumFractionDigits:1})+'–'+
+        last.run.to.toLocaleString('de-DE',{maximumFractionDigits:1})+' %',
+      result:labels[last.decision.state]||'Ungeprüft'
+    });
   };
   function stopBooking(){
     booking=false;
@@ -121,7 +133,7 @@ if (typeof document !== 'undefined') {
       if(current===generation){bookingPending=false;el('book').disabled=false;}
     }
   };
-  el('disconnect').onclick = () => {stop();stopBooking();latest=null;el('state').textContent='Getrennt';el('token').value='';};
+  el('disconnect').onclick = () => {stop();stopBooking();latest=null;updateConnection('Getrennt');el('token').value='';};
   el('forget').onclick=async()=>{
     el('disconnect').onclick();
     el('remember').checked=false;
@@ -133,7 +145,7 @@ if (typeof document !== 'undefined') {
   };
   el('connect').onclick = () => {
     const token=el('token').value.trim();
-    if (!validPairingCode(token)) {el('state').textContent='Ungültiger Kopplungscode (64 Hex-Zeichen erwartet)';return;}
+    if (!validPairingCode(token)) {updateConnection('Ungültiger Kopplungscode (64 Hex-Zeichen erwartet)');return;}
     el('token').value='';
     startConnecting(token,el('remember').checked);
   };
@@ -152,7 +164,7 @@ if (typeof document !== 'undefined') {
         if(current!==generation)return;
         if(response.status===401){
           stop();stopBooking();latest=null;
-          el('state').textContent='Kopplung abgelaufen. Füge den aktuellen Code aus Geometry Dash ein.';
+          updateConnection('Kopplung abgelaufen. Füge den aktuellen Code aus Geometry Dash ein.');
           const stopped=generation;
           forgetPairing(token).then(loadPairing).then(saved=>{
             if(stopped!==generation)return;
@@ -188,17 +200,18 @@ if (typeof document !== 'undefined') {
             stopBooking();el('bookState').textContent='Die Profildaten wurden extern geändert. Lade GDRT erneut.';
           }
         }
-        display(snapshot);el('state').textContent='Verbunden · Live';delay=500;
+        connectionStatus='Verbunden · Live';display(snapshot);delay=500;
       } catch(e) {
         if(current!==generation)return;
-        el('state').textContent='Keine Verbindung · erneuter Versuch (GD, Code und Browserfreigabe prüfen)';
+        latest=null;
+        updateConnection('Keine Verbindung · erneuter Versuch (GD, Code und Browserfreigabe prüfen)');
         delay=Math.min(5000,delay*2);
       } finally {
         clearTimeout(timeout);
         if(current===generation){controller=null;timer=setTimeout(poll,delay);}
       }
     }
-    el('state').textContent='Verbindung wird aufgebaut';poll();
+    updateConnection('Verbindung wird aufgebaut');poll();
   }
   loadPairing().then(token=>{
     if(!token||generation!==0)return;
