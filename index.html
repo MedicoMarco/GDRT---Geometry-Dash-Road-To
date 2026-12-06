@@ -134,9 +134,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 :root[data-theme="light"] .brand svg [fill="#7f8ba3"],:root[data-theme="light"] .route-art svg [fill="#7f8ba3"]{fill:var(--mu)}
 </style></head><body><div class="w">
 <header class="brand-header"><a href="#" class="brand" aria-label="GDRT Startseite"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none" role="img" aria-label="GDRT Logo: ein Weg durch ein geometrisches G"><path d="M51 8H26L9 25v30l17 17h29l16-16V35H42v12h16v4L49 60H31L21 50V30l10-10h15" stroke="#88f5d5" stroke-width="5" stroke-linejoin="round"/><path d="M29 49l12-12 9-9 14-14" stroke="#b5a0ff" stroke-width="6" stroke-linecap="square"/><path d="M54 8h18v18H54z" fill="#b5a0ff"/><path d="M59 13h3v3h-3zm6 0h3v3h-3zm-6 7h9v3h-9z" fill="#111320"/><circle cx="29" cy="49" r="4" fill="#111320" stroke="#88f5d5" stroke-width="2"/></svg><span class="brand-word">GDRT<span>GEOMETRY DASH ROAD TO</span></span></a><div class="hdr-r"><span class="brand-caption"><i></i> SMALL STEPS. NEW HARDEST.</span><button type="button" class="thtg" id="thTg" aria-label="Zum hellen Modus wechseln" title="Zum hellen Modus wechseln"><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div></header><div class="intro"><div><span class="eyebrow">DEIN NÄCHSTES LEVEL BEGINNT HIER</span><h1>Große Ziele.<br><span>Deine eigene Road.</span></h1><p>Trainiere deine Skills. Finde deinen Rhythmus.<br>Und mach aus deinem nächsten Ziel einen Abschluss.</p></div><div class="route-art" aria-hidden="true"><span class="art-label">EVERY RUN COUNTS</span><svg viewBox="0 0 330 165" fill="none"><path d="M10 140H72L113 99h60l57-57h85" stroke="#2c3445" stroke-width="2"/><path d="M10 140H72L113 99h60l57-57h85" stroke="#88f5d5" stroke-width="3" stroke-dasharray="160 250"/><circle cx="72" cy="140" r="6" fill="#88f5d5"/><circle cx="173" cy="99" r="6" fill="#111320" stroke="#88f5d5" stroke-width="2"/><path d="m274 22 20 20-20 20-20-20z" fill="#b5a0ff"/><path d="m266 41 6 6 12-13" stroke="#111320" stroke-width="3"/><text x="48" y="116" fill="#7f8ba3" font-size="10">START</text><text x="142" y="77" fill="#7f8ba3" font-size="10">LEVEL UP</text><text x="245" y="84" fill="#b5a0ff" font-size="10">YOUR NEXT BEST</text></svg></div></div>
-<nav aria-label="Hauptnavigation"><button class="on" data-t="road">Road to</button><button data-t="train">Training</button><button data-t="quest">Quests</button><button data-t="prof">Profil</button><button data-t="all">Demons</button><button data-t="info">Einstellungen</button></nav>
+<nav aria-label="Hauptnavigation"><button class="on" data-t="dash">Dashboard</button><button data-t="road">Road to</button><button data-t="train">Training</button><button data-t="quest">Quests</button><button data-t="prof">Profil</button><button data-t="all">Demons</button><button data-t="info">Einstellungen</button></nav>
 
-<section id="road">
+<section id="dash"><div id="dashC"></div></section>
+<section id="road" class="hid">
  <div class="box road-setup"><div class="section-heading"><span class="section-number">01 /</span><div><h2>Plane deinen nächsten Sprung</h2><p>Von deinem Hardest zu deinem nächsten Meilenstein.</p></div><span class="catalog-pill">11.465 Level im Katalog</span></div>
   <div class="g">
    <div><label>Aktueller Hardest</label><div class="ac" id="acA"></div><div class="sel" id="selA"></div></div>
@@ -364,7 +365,7 @@ function detail(l){const q=encodeURIComponent(l.n+" Geometry Dash");$("dlg").inn
  ${profileHtml(l)}
  <p class="note">Song: ${esc(l.song||"unbekannt")} · Dauer: ${l.len?Math.floor(l.len/60)+":"+String(l.len%60).padStart(2,"0"):"unbekannt"} · Enjoyment: ${l.e!=null?Number(l.e).toFixed(2):"unbekannt"} · Level-ID: ${l.gid||"unbekannt"} · Demon-Difficulty: ${clsOf(l)||"unbekannt"} · Downloads: ${l.dl!=null?l.dl.toLocaleString("de-DE"):"unbekannt"} · Objekte: ${l.ob?l.ob.toLocaleString("de-DE"):"unbekannt"} · Ersteller: ${esc(l.cr||"unbekannt")}.</p>
  <div class="row"><a class="lk" target="_blank" rel="noopener" href="${esc(l.vid||"https://www.youtube.com/results?search_query="+q)}">${l.vid?"Verifikation ansehen":"Gameplay auf YouTube suchen"}</a><a class="lk" target="_blank" rel="noopener" href="https://gdladder.com/">GDDL öffnen</a><button class="lk" onclick="dlg.close();startTraining(L[${l.id}])">Training starten</button><button class="lk" onclick="dlg.close();askDone(L[${l.id}])">Als geschafft eintragen</button><button class="lk" onclick="dlg.close()">Schließen</button></div></div>`;$("dlg").showModal()}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));["road","train","quest","prof","all","info"].forEach(id=>$(id).classList.toggle("hid",id!=b.dataset.t));if(b.dataset.t=="train"){renderTrain();loadConnect()}if(b.dataset.t=="quest")renderQuests();if(b.dataset.t=="all")renderAll();if(b.dataset.t=="prof")renderProf();if(b.dataset.t=="info")renderSet()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));["dash","road","train","quest","prof","all","info"].forEach(id=>$(id).classList.toggle("hid",id!=b.dataset.t));if(b.dataset.t=="dash")renderDashboard();if(b.dataset.t=="train"){renderTrain();loadConnect()}if(b.dataset.t=="quest")renderQuests();if(b.dataset.t=="all")renderAll();if(b.dataset.t=="prof")renderProf();if(b.dataset.t=="info")renderSet()});
 const TM={wave:0,ship:1,cube:2,ball:3,ufo:4,robot:5,spider:5,swing:6,timings:7,precision:8,"fast paced":9,"fast-paced":9,memory:10,dual:11};
 function parse(txt){txt=txt.trim();let rows;
  if(txt[0]=="["||txt[0]=="{"){rows=JSON.parse(txt);if(!Array.isArray(rows))rows=rows.levels||rows.data||[]}
@@ -878,16 +879,66 @@ ACH.push(["tr1","🏋️","First Training","Erste Trainingsaufgabe abgeschlossen
 ["runm","🏃","Run Master","5 erfolgreiche Runs über mindestens 50 %",300,()=>[longOk(),5]],
 ["mop","🎓","Master of Practice","Eine komplette Learning Phase abgeschlossen",400,()=>[projs().filter(p=>p.lpDone).length,1]],
 ["fullc","🛡️","Full Control","Learning Phase und Consistency Builder eines Levels abgeschlossen",800,()=>[projs().filter(p=>p.lpDone&&p.cpDone).length,1]]);
-// Abschnittsgrenzen: nur Marker (manuell) oder Prozent, nichts erfunden
+/* WEB_INSIGHTS_BEGIN */
+const webInsights=(()=>{
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ const verified=r=>r&&/^[a-f0-9]{32}$/.test(r.connectUid||"")&&typeof r.practice==="boolean"&&typeof r.startPos==="boolean"&&["death","complete"].includes(r.end)&&Number.isFinite(r.t)&&r.t>0&&Number.isFinite(r.rawFrom)&&Number.isFinite(r.rawTo)&&r.rawFrom>=0&&r.rawTo<=100&&r.rawFrom<=r.rawTo;
+ function observations(pr){return (pr?.runs||[]).filter(verified).sort((a,b)=>a.t-b.t)}
+ function heat(runs){
+  const bins=Array.from({length:20},(_,i)=>({a:i*5,b:(i+1)*5,reached:0,deaths:0}));
+  for(const r of runs.filter(verified)){
+   const a=clamp(Math.floor(r.rawFrom/5),0,19),b=clamp(Math.floor(r.rawTo/5),0,19);
+   for(let i=a;i<=b;i++)bins[i].reached++;
+   if(r.end==="death")bins[b].deaths++;
+  }
+  return bins.map(b=>({...b,rate:b.reached?b.deaths/b.reached:null,reliable:b.reached>=10}));
+ }
+ function sections(pr){
+  const cuts=[0,...new Set((pr.marks||[]).map(x=>Math.round(x.at)).filter(x=>x>0&&x<100)),100].sort((a,b)=>a-b);
+  if(cuts.length===2)return [0,20,40,60,80,100];
+  const out=[0];for(let i=1;i<cuts.length;i++){const a=out.at(-1),b=cuts[i];if(b-a<8&&b!==100)continue;if(b===100&&b-a<8&&out.length>1)out.pop();const start=out.at(-1),n=Math.ceil((b-start)/25);for(let j=1;j<=n;j++)out.push(Math.round(start+(b-start)*j/n));}return out;
+ }
+ function mastery(runs,a,b){
+  const sample=runs.filter(r=>verified(r)&&r.rawFrom<=a&&r.rawTo>=a).slice(-30),n=sample.length,s=sample.filter(r=>r.rawTo>=b).length,p=n?s/n:0,z=1.96;
+  const lower=n?(p+z*z/(2*n)-z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)))/(1+z*z/n):0;
+  return {a,b,n,s,rate:n?p:null,lower,known:n>=5};
+ }
+ function analyze(pr){
+  const runs=observations(pr),c=sections(pr),parts=c.slice(1).map((b,i)=>mastery(runs,c[i],b)),links=c.slice(1,-1).map(m=>mastery(runs,m-4,m+4));
+  const coverage=parts.filter(x=>x.known).reduce((s,x)=>s+x.b-x.a,0);
+  const score=coverage===100?Math.round(100*(.55*parts.reduce((s,x)=>s+x.lower*(x.b-x.a)/100,0)+.20*Math.min(...parts.map(x=>x.lower))+.25*links.reduce((s,x)=>s+(x.known?x.lower:0),0)/Math.max(1,links.length))):null;
+  const weak=[...parts,...links].filter(x=>x.known&&x.rate<.75).sort((a,b)=>(1-b.rate)*Math.min(1,b.n/15)-(1-a.rate)*Math.min(1,a.n/15))[0];
+  const focus=weak?{a:Math.max(0,weak.a-(weak.b-weak.a<12?4:0)),b:Math.min(100,weak.b+(weak.b-weak.a<12?4:0)),n:weak.rate<.5?3:2,rate:weak.rate}:null;
+  return {runs,parts,links,coverage,score,provisional:links.some(x=>!x.known),focus,heat:heat(runs)};
+ }
+ function sessions(runs){
+  const out=[];for(const r of runs.filter(verified).sort((a,b)=>a.t-b.t)){
+   if(!out.length||r.t-out.at(-1).end>1800000)out.push({start:r.t,end:r.t,attempts:0,deaths:0,best:null,longest:null});
+   const s=out.at(-1);s.end=r.t;s.attempts++;s.deaths+=r.end==="death"?1:0;
+   if(!r.practice&&!r.startPos&&r.rawFrom<1)s.best=Math.max(s.best??0,r.rawTo);
+   if(!s.longest||r.rawTo-r.rawFrom>s.longest[1]-s.longest[0])s.longest=[r.rawFrom,r.rawTo];
+  }return out;
+ }
+ function trend(runs){
+  const days=new Map();for(const r of runs.filter(verified))if(!r.practice&&!r.startPos&&r.rawFrom<1){
+   const d=new Date(r.t);if(!Number.isFinite(d.getTime()))continue;const day=d.toISOString().slice(0,10);days.set(day,Math.max(days.get(day)||0,r.rawTo));
+  }
+  let best=0;const points=[...days].sort((a,b)=>a[0].localeCompare(b[0])).map(([day,v])=>({day,best:best=Math.max(best,v)}));
+  return points.length<=12?points:Array.from({length:12},(_,i)=>points[Math.floor(i*(points.length-1)/11)]);
+ }
+ return {verified,observations,heat,sections,mastery,analyze,sessions,trend};
+})();
+/* WEB_INSIGHTS_END */
+// Abschnittsgrenzen: Marker oder Prozent-Fallback
 function bounds(pr){const l=byKey(pr.key),m=[...new Set(pr.marks.map(x=>x.at).filter(x=>x>0&&x<100))].sort((a,b)=>a-b);
  if(m.length)return{src:"marker",c:[0,...m,100]};const n=l&&l.len?clp(Math.round(l.len/25),3,6):4;return{src:"percent",c:Array.from({length:n+1},(_,i)=>Math.round(100*i/n))}}
 const red=(pr,m,a,b)=>pr.tasks.some(t=>t.m==m&&((Math.abs(t.a-a)<=8&&Math.abs(t.b-b)<=8)||(t.a<=a&&t.b>=b&&(b-a)/(t.b-t.a)>.85)||(a<=t.a&&b>=t.b&&(t.b-t.a)/(b-a)>.85)));
 function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<5||(m==="learn"&&b-a>25))return null;if(!custom&&red(pr,m,a,b))return null;const t={id:uid(),m,a,b,desc,n,st,s:"open",custom:!!custom,paid:0};pr.tasks.push(t);return t}
 const secName=(pr,a,b)=>{const x=pr.marks.find(k=>k.at==a),y=pr.marks.find(k=>k.at==b);return(a==0?"Start":x?x.label:a+" %")+" bis "+(b==100?"Ende":y?y.label:b+" %")};
 function genLearn(pr){
- // Short learning units: five 20% sections plus 20% transitions.
- for(let a=0;a<100;a+=20)addT(pr,"learn",a,a+20,"Kurzen Abschnitt lernen ("+secName(pr,a,a+20)+")",1,1);
- for(const at of [...new Set([20,40,60,80,...pr.marks.map(x=>x.at)])]){
+ const cuts=webInsights.sections(pr);
+ for(let i=1;i<cuts.length;i++)addT(pr,"learn",cuts[i-1],cuts[i],"Kurzen Abschnitt lernen ("+secName(pr,cuts[i-1],cuts[i])+")",1,1);
+ for(const at of cuts.slice(1,-1)){
   const a=Math.max(0,Math.min(80,Math.round(at)-10));addT(pr,"learn",a,a+20,"Übergang in einem kurzen Run lernen",1,2);
  }
  for(const h of pr.hard){const a=Math.max(0,Math.floor(h.a)),b=Math.min(100,Math.ceil(h.b));
@@ -948,8 +999,26 @@ function sanTrain(t){const o={cur:null,projects:{},paid:{}};if(!t||typeof t!="ob
    marks:arr(p.marks).slice(0,20).map(m=>({at:n(m.at,1,99,0),label:s(m.label,40)})).filter(m=>m.at>0),
    hard:arr(p.hard).slice(0,30).map(h=>({a:n(h.a,0,100,0),b:n(h.b,0,100,0),note:s(h.note,100)})).filter(h=>h.b>h.a),
    tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,paid:x.paid?1:0,at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
-   runs:arr(p.runs).slice(-1500).filter(r=>r&&r.ok!==0&&r.ok!==false).map(r=>({t:n(r.t,0,9e15,0),a:n(r.a,0,100,0),b:n(r.b,0,100,100),c:n(r.c,1,50,1),...(/^[a-f0-9]{32}$/.test(r.connectUid)&&typeof r.practice==="boolean"&&typeof r.startPos==="boolean"?{connectUid:r.connectUid,practice:r.practice,startPos:r.startPos}:{})})).filter(r=>r.b>r.a)};o.projects[s(k,60)]=pr}
+   runs:arr(p.runs).slice(-1500).filter(r=>r&&r.ok!==0&&r.ok!==false).map(r=>({t:n(r.t,0,9e15,0),a:n(r.a,0,100,0),b:n(r.b,0,100,100),c:n(r.c,1,50,1),...(/^[a-f0-9]{32}$/.test(r.connectUid)&&typeof r.practice==="boolean"&&typeof r.startPos==="boolean"?{connectUid:r.connectUid,practice:r.practice,startPos:r.startPos,...(webInsights.verified(r)?{end:r.end,rawFrom:r.rawFrom,rawTo:r.rawTo}:{})}:{})})).filter(r=>r.b>r.a)};o.projects[s(k,60)]=pr}
  for(const k of Object.keys(t.paid||{}).slice(0,5000))o.paid[s(k,120)]=1;o.cur=o.projects[t.cur]?t.cur:null;return o}
+function webTrend(points){
+ if(!points.length)return '<p class="note">Noch keine datierten, gültigen Normal-Mode-Runs mit vollständiger Telemetrie.</p>';
+ const x=i=>points.length===1?180:35+i*330/(points.length-1),y=p=>144-p*1.25;
+ return `<svg role="img" aria-label="Kumulative Bestleistung" viewBox="0 0 400 180" style="width:100%;max-height:280px;color:var(--tx)">${[0,25,50,75,100].map(p=>`<line x1="35" y1="${y(p)}" x2="365" y2="${y(p)}" stroke="currentColor" opacity=".12"/><text x="2" y="${y(p)+3}" fill="currentColor" font-size="9">${p}%</text>`).join("")}<polyline fill="none" stroke="#8e80e9" stroke-width="2.5" points="${points.map((p,i)=>x(i)+","+y(p.best)).join(" ")}"/>${points.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.best)}" r="3" fill="#8e80e9"><title>${esc(p.day)}: ${p.best.toFixed(1)}%</title></circle>`).join("")}<text x="35" y="165" font-size="10" fill="currentColor">${esc(points[0].day)}</text><text x="365" y="165" text-anchor="end" font-size="10" fill="currentColor">${esc(points.at(-1).day)}</text></svg>`;
+}
+function webAnalysis(pr){
+ const a=webInsights.analyze(pr),percent=x=>x==null?"–":Math.round(x*100)+"%",color=x=>x>=.8?"#35b86f":x>=.5?"#dcaa28":"#e34d56";
+ const bars=arr=>arr.map(x=>`<div class="row" style="margin:8px 0;gap:8px"><span style="width:72px">${x.a}–${x.b}%</span><div class="prog" style="flex:1;margin:0"><i style="width:${x.known?x.rate*100:0}%;background:${color(x.rate)}"></i></div><span class="note" style="min-width:76px;text-align:right">${x.known?percent(x.rate):"–"} (${x.s}/${x.n})</span></div>`).join("");
+ const sessions=webInsights.sessions(a.runs),latest=sessions.at(-1),prev=sessions.at(-2);
+ return `<div class="box" style="margin:14px 0" id="webAnalysis"><h3>Trainingsanalyse</h3><div class="stats"><div><b>${a.score==null?"–":a.score+"/100"+(a.provisional?"*":"")}</b><span>Readiness</span></div><div><b>${a.runs.length}</b><span>Erfasste Versuche</span></div><div><b>${a.coverage}%</b><span>Datenabdeckung</span></div></div><h4>Abschnittsbeherrschung</h4>${bars(a.parts)}<h4>Übergänge</h4>${bars(a.links)}<h4>Death Heatmap</h4><div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px">${a.heat.map(x=>`<div title="${x.deaths} Tode / ${x.reached} erreichte Versuche" style="text-align:center;min-width:0"><div style="background:${x.reliable?color(1-x.rate):"#777"};border-radius:5px;padding:7px 1px;color:white;font-size:12px">${percent(x.rate)}</div><small>${x.a}%</small><div class="note">${x.deaths}/${x.reached}</div></div>`).join("")}</div><p class="note">Sterberate = Tode / beobachtete Run-Bereiche; graue Felder: weniger als 10 Versuche. Nur gebuchte Connect-Runs mit neuem Endstatus; kurze, nicht buchbare Runs fehlen. Durchlauf zwischen Start und Ende ist angenommen, nicht framegenau gemessen.</p><h4>Smart Training Coach</h4>${a.focus?`<b>${a.focus.a}–${a.focus.b}% × ${a.focus.n}</b><p class="note">Optionale Schwachstellenempfehlung · ${percent(a.focus.rate)} Erfolg</p>`:'<p class="note">Noch keine ausreichend belegte Schwachstelle. Offene Trainingsziele weiter bearbeiten.</p>'}<h4>Session-Auswertung</h4>${latest?`<p>${latest.attempts} erfasste Attempts · ${latest.deaths} Tode · Normal-Bestwert ${latest.best==null?"–":latest.best.toFixed(1)+"%"} · längster Run ${latest.longest.map(x=>x.toFixed(1)).join("–")}%</p>${prev?`<p class="note">Vorherige Session: ${prev.attempts} Attempts · ${prev.deaths} Tode · Bestwert ${prev.best==null?"–":prev.best.toFixed(1)+"%"}</p>`:""}`:'<p class="note">Noch keine Session-Daten.</p>'}<p class="note">Sessions nach 30 Minuten Abstand; aktive Spielzeit und Gamemode-Daten fehlen im Connect-Protokoll. Readiness ist ein konservativer Trainingsindex, keine Abschlusswahrscheinlichkeit.</p></div>`;
+}
+function renderDashboard(){
+ const pr=PR(),l=pr&&byKey(pr.key),xp=Object.values(gdrtProgress()).reduce((s,v)=>s+v.xp,0),r=S.route,mid=r&&!r.err&&Array.isArray(r.path)?r.path.map(i=>L[i]).find(x=>x&&!isDone(x))||L[S.b]:null;
+ const tasks=pr?.tasks||[],eligible=tasks.filter(t=>t.m==="learn"||pr.lpDone),done=eligible.filter(t=>t.s==="done").length,pct=eligible.length?Math.round(done/eligible.length*100):0;
+ $("dashC").innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Dein Dashboard</h2><p class="note">GDRT · Progress Overview · ${esc(P.name)}</p></div><span class="note" id="dashSync">${esc($("connectStatus").textContent)}</span></div><div class="stats">${[["Profillevel",lvlInfo(totalXP()).n],["Demons",Object.keys(P.done).length],["GDDP Skill-XP",xp]].map(([k,v])=>`<div><b>${v.toLocaleString("de-DE")}</b><span>${k}</span></div>`).join("")}</div><div class="box" style="margin:12px 0"><h3>Aktuelles Training</h3>${pr?`<div class="al" style="grid-template-columns:100px 1fr"><div class="th" style="position:relative">${l?cover(l,"t")+thumb(l):""}</div><div><b>${esc(pr.n)}</b><p class="note">${pr.paused?"Pausiert":pr.cpDone?"Training abgeschlossen":pr.lpDone?"Consistency":"Learning"} · ${done}/${eligible.length} Ziele</p><div class="prog"><i style="width:${pct}%"></i></div><p class="note">${pct}% der freigeschalteten Ziele erledigt</p></div></div>`:"<p>Noch kein aktives Training.</p>"}<button class="lk" data-dash="train">Training öffnen</button></div><h3>Bestleistung im Trainingsverlauf</h3>${webTrend(webInsights.trend(pr?.runs||[]))}<div class="box" style="margin-top:12px"><h3>Nächster Road-Meilenstein</h3>${mid&&!isDone(mid)?`<b>${esc(mid.n)}</b> ${badge(mid)}<p class="note">Trainingsfokus: ${esc(gdrtTargets(mid).join(", ")||"Schwierigkeit; keine Skilldaten")}</p>`:"<p class='note'>Keine offene Road-Etappe.</p>"}<button class="lk" data-dash="road">Road öffnen</button></div></div>`;
+}
+$("dashC").addEventListener("click",e=>{const b=e.target.closest("[data-dash]");if(b)goTab(b.dataset.dash)});
+
 // Darstellung Training
 function tline(pr){const hs=pr.hard.map(h=>`<rect x="${h.a}" y="0" width="${h.b-h.a}" height="9" fill="#ef4444aa"/>`).join(""),ok=union(pr).map(v=>`<rect x="${v[0]}" y="12" width="${v[1]-v[0]}" height="9" fill="#22d3ee99"/>`).join(""),mk=pr.marks.map(m=>`<rect x="${m.at}" y="0" width=".6" height="22" fill="#fff9"/>`).join("");
  return `<svg viewBox="0 0 100 22" preserveAspectRatio="none" style="width:100%;height:36px;background:var(--p2);border-radius:8px">${hs}${ok}${mk}</svg><div class="note"><span style="color:#ef4444">■</span> schwere Stellen · <span style="color:var(--ac2)">■</span> von dir geschaffte Bereiche · <span>│</span> Marker</div>`}
@@ -984,7 +1053,7 @@ function renderTrain(){let migrated=false;for(const p of projs())if(gdrtMigrateT
   `${m=="cons"?`<div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Consistency-Bewertung</h3>${cs?`<div class="row"><b style="font-size:22px">${cs.sc} / 100</b></div><div class="note">Längster Run ${Math.round(cs.long*100)} % (40 %) · Consistency-Ziele ${Math.round(cs.cp*100)} % (35 %) · Wiederholungen ${Math.round(cs.reps*100)} % (25 %). Grundlage sind nur deine eingetragenen erfolgreichen Runs.</div>`:'<div class="note">Noch keine Runs eingetragen.</div>'}</div>`:""}
   <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${m=="learn"?"Lernziele":"Consistency-Ziele"} (${sorted.filter(t=>t.s!="open").length}/${sorted.length})</b><button class="lk" id="tNew">+ Eigenes Ziel</button></div>${sorted.map(t=>goalCard(pr,t)).join("")||'<p class="note">Keine Ziele.</p>'}`;
  $("trC").innerHTML=`${list}<div class="box"><div class="al" style="grid-template-columns:150px 1fr;border:0;padding:0"><div class="th" style="height:84px">${l?cover(l,"t")+thumb(l):""}</div><div><h3 style="margin:0">${esc(pr.n)} ${l?badge(l):""}</h3><div class="meta">Song: ${l&&l.song?`<b>${esc(l.song)}</b>`:'<span class="u">unbekannt</span>'} · Dauer: ${l&&l.len?Math.floor(l.len/60)+":"+String(l.len%60).padStart(2,"0"):'<span class="u">unbekannt</span>'}</div><div class="rt">${sk||'<span class="note">keine GDDP-Skillset-Tags</span>'}</div><div class="row" style="margin-top:8px"><button class="lk" id="trPause">${pr.paused?"▶ Fortsetzen":"⏸ Pausieren"}</button>${l?`<button class="lk" id="trFin">Demon geschafft: Abschluss eintragen</button>`:""}</div></div></div>${pr.paused?'<div class="warn">Training pausiert. Alle Daten bleiben erhalten. Runs können nach dem Fortsetzen eingetragen werden.</div>':""}</div>
- ${gdrtStartposHtml(l)}<div class="stats" style="margin-top:14px">${[["Learning",Math.round(lp(pr)*100)+" %"],["Consistency",pr.lpDone?Math.round(cp(pr)*100)+" %":"🔒"],["Ziele erledigt",pr.tasks.filter(t=>t.s=="done").length],["Erfolgreiche Runs",sumC(pr)],["Bester Run ab Start",best0?best0+" %":"–"],["Längster Run",longest?longest+" %":"–"]].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join("")}</div>
+ ${webAnalysis(pr)}${gdrtStartposHtml(l)}<div class="stats" style="margin-top:14px">${[["Learning",Math.round(lp(pr)*100)+" %"],["Consistency",pr.lpDone?Math.round(cp(pr)*100)+" %":"🔒"],["Ziele erledigt",pr.tasks.filter(t=>t.s=="done").length],["Erfolgreiche Runs",sumC(pr)],["Bester Run ab Start",best0?best0+" %":"–"],["Längster Run",longest?longest+" %":"–"]].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join("")}</div>
  <div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Run eintragen</h3><p class="note">Trage einen erfolgreichen Run ein. Alle Ziele, die vollständig in diesem einen Run liegen, werden automatisch erledigt. Getrennte Runs werden nicht zusammengerechnet.</p><div class="row"><input id="rA" class="inp" type="number" min="0" max="99" placeholder="von %" style="width:90px"><input id="rB" class="inp" type="number" min="1" max="100" placeholder="bis %" style="width:90px"><input id="rC" class="inp" type="number" min="1" max="50" value="1" title="Anzahl" style="width:70px"><button class="go" style="margin:0;width:auto;padding:9px 16px" id="rGo" ${pr.paused?"disabled":""}>Als erfolgreich eintragen</button></div>${pr.runs.length?`<div class="note" style="margin-top:8px">Letzte Runs: ${pr.runs.slice(-5).reverse().map((r,i)=>`${r.a}–${r.b} %${r.c>1?" ×"+r.c:""} <button class="lk" data-rr="${pr.runs.length-1-i}" style="padding:1px 8px;min-height:0">✕</button>`).join(" · ")}</div>`:""}<div id="trBan"></div></div>
  <div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Fortschritt im Level</h3>${tline(pr)}</div>
  <details class="box" style="margin-bottom:14px"><summary>Levelstruktur festlegen (optional)</summary><p class="note">${b.src=="marker"?"Aufgaben basieren auf deinen Markern.":"Abschnittsgrenzen werden nicht automatisch erkannt und nie erfunden. Aktuell wird prozentbasiert aufgeteilt."} Trage bekannte Punkte ein (zum Beispiel „Drop“ bei 22 %) und schwere Stellen, dann entstehen passendere Aufgaben.</p>${pr.marks.map((x,i)=>`<div class="row" style="margin:4px 0"><b>${x.at} %</b><span class="note" style="flex:1">${esc(x.label)}</span><button class="lk" data-md="${i}">Entfernen</button></div>`).join("")}<div class="row"><input id="mAt" class="inp" type="number" min="1" max="99" placeholder="bei %" style="width:84px"><input id="mLb" class="inp" placeholder="Name (z. B. Drop)" maxlength="40" style="flex:1;min-width:120px"><button class="lk" id="mAdd">Marker hinzufügen</button></div>${pr.hard.map((h,i)=>`<div class="row" style="margin:4px 0"><b>${h.a}–${h.b} %</b><span class="note" style="flex:1">schwer ${esc(h.note)}</span><button class="lk" data-hd="${i}">Entfernen</button></div>`).join("")}<div class="row" style="margin-top:6px"><input id="hA" class="inp" type="number" min="0" max="100" placeholder="schwer von %" style="width:110px"><input id="hB" class="inp" type="number" min="0" max="100" placeholder="bis %" style="width:84px"><input id="hN" class="inp" placeholder="Notiz" maxlength="100" style="flex:1;min-width:100px"><button class="lk" id="hAdd">Stelle hinzufügen</button></div></details>
@@ -1428,7 +1497,7 @@ window.gdrtConnect={
  setEnabled:(client,enabled)=>client===connectFrame.contentWindow?connectMode(enabled):Promise.resolve("unavailable"),
  live(client,status,snapshot,booking,last){
   if(client!==connectFrame.contentWindow)return;
-  if($("connectStatus").textContent!==status)$("connectStatus").textContent=status;
+  if($("connectStatus").textContent!==status)$("connectStatus").textContent=status;if($("dashSync"))$("dashSync").textContent=status;
   $("connectLive").hidden=!snapshot;
   if(!snapshot)return;
   const {active,levelId,percent}=snapshot;
@@ -1467,7 +1536,7 @@ window.gdrtConnect={
    if(earned.length)announce(earned);
    qSweep();
    if(!$("train").classList.contains("hid"))renderTrain();
-   if(!$("prof").classList.contains("hid"))renderProf();
+   if(!$("prof").classList.contains("hid"))renderProf();if(!$("dash").classList.contains("hid"))renderDashboard();
   }catch(e){console.error(e)}
   return {state:"booked",count:bookings.length,xp,full};
  }
@@ -1479,6 +1548,6 @@ $("connectOpen").onclick=()=>{
  $("connectOpen").setAttribute("aria-expanded",String(!connectPanel.hidden));
  $("connectOpen").textContent=connectPanel.hidden?"Live-Ansicht öffnen":"Live-Details einklappen";
 };
-Object.assign(window,{askDone,startTraining,editProfile,L});window.__ready=true;
+Object.assign(window,{askDone,startTraining,editProfile,L});renderDashboard();window.__ready=true;
 })().catch(e=>{document.body.insertAdjacentHTML("afterbegin","<pre style='color:#e5484d;padding:12px;white-space:pre-wrap'>Startfehler: "+String(e&&e.message||e).replace(/[<&]/g,"")+"</pre>");console.error(e)});
 </script></body></html>

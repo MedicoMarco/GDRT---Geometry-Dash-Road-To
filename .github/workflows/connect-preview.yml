@@ -6,6 +6,7 @@ on:
       - 'connect-*.mjs'
       - 'connect-preview.html'
       - 'index.html'
+      - 'web-insights.test.mjs'
       - '.github/workflows/connect-preview.yml'
   pull_request:
   workflow_dispatch:
@@ -19,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test connect-preview.test.mjs connect-training.test.mjs connect-receipts.test.mjs
+      - run: node --test connect-preview.test.mjs connect-training.test.mjs connect-receipts.test.mjs web-insights.test.mjs
   browser:
     runs-on: ubuntu-latest
     steps:
