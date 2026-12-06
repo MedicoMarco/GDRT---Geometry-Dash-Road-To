@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readLedger,prepareReceipt} from './connect-receipts.mjs';
+const run={uid:'0123456789abcdef0123456789abcdef',levelId:123,timestamp:1796550000,from:20,to:80,practice:true,startPos:true,end:'death',reportedIntegrity:'clear'};
+const profile=id=>({id,xpLog:[],train:{projects:{g123:{key:'g123',created:1796549000000,runs:[]}}}});
+const db={v:2,profiles:{p1:profile('p1'),p2:profile('p2')}};
+test('stage immutable receipt in same profile database, no progress writes',()=>{const result=prepareReceipt(db,'p1',run);assert.equal(result.state,'staged-only');assert.equal(readLedger(result.draft)[run.uid],'p1');assert.equal(db.connectReceipts,undefined);assert.deepEqual(result.draft.profiles,db.profiles);assert.notEqual(result.draft.profiles,db.profiles);});
+test('staged receipt prevents duplicate across all profiles',()=>{const draft=prepareReceipt(db,'p1',run).draft;assert.equal(prepareReceipt(draft,'p1',run).state,'duplicate');assert.equal(prepareReceipt(draft,'p2',run).state,'other-profile');});
+test('invalid ledger fails closed, assisted run produces no draft',()=>{assert.throws(()=>readLedger({...db,connectReceipts:{v:1,owners:{bad:'p1'}}}));assert.throws(()=>readLedger({...db,connectReceipts:{v:2,owners:{}}}));assert.equal(prepareReceipt(db,'p1',{...run,reportedIntegrity:'assisted'}).state,'assisted');});
+test('deleted profile still retains ownership and cannot be reimported',()=>{const d=prepareReceipt(db,'p1',run).draft;delete d.profiles.p1;assert.equal(prepareReceipt(d,'p2',run).state,'other-profile');});
