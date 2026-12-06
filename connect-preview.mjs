@@ -1,18 +1,29 @@
-// Protocol v1; the preview intentionally never mutates GDRT progress.
+// Protocol v1/v2; the preview intentionally never mutates GDRT progress.
 export function decodeSnapshot(value) {
   const pct = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100;
   const id = n => Number.isSafeInteger(n) && n >= 0;
-  if (!value || value.version !== 1 || !id(value.levelId) ||
+  if (!value || ![1,2].includes(value.version) || !id(value.levelId) ||
       !pct(value.percent) || typeof value.active !== 'boolean' ||
       typeof value.practice !== 'boolean' || typeof value.startPos !== 'boolean' ||
-      !Array.isArray(value.runs) || value.runs.length > 100) throw Error('Ungültiges Protokoll');
+      !Array.isArray(value.runs) || value.runs.length > (value.version===2?500:100)) throw Error('Ungültiges Protokoll');
+  const durable = value.version===2;
+  if (durable && typeof value.historySaved!=='boolean') throw Error('Ungültiger Speicherstatus');
+  const seen=new Set();
   const reported = v => ['clear','assisted'].includes(v) ? v : 'unknown';
   const runs = value.runs.map(r => {
     if (!r || !id(r.levelId) || !pct(r.from) || !pct(r.to) || r.from > r.to ||
         !['death','reset','complete','quit','mode'].includes(r.end)) throw Error('Ungültiger Run');
-    return {levelId:r.levelId,from:r.from,to:r.to,end:r.end,reportedIntegrity:reported(r.integrity),integrity:'unknown'};
+    if(durable){
+      if(typeof r.uid!=='string'||!/^[a-f0-9]{32}$/.test(r.uid)||
+         !id(r.timestamp)||r.timestamp===0||r.timestamp>253402300799||
+         typeof r.practice!=='boolean'||typeof r.startPos!=='boolean'||r.levelId===0||seen.has(r.uid))throw Error('Ungültige oder doppelte Run-ID');
+      seen.add(r.uid);
+    }
+    return {uid:durable?r.uid:null,timestamp:durable?r.timestamp:null,
+      practice:durable?r.practice:null,startPos:durable?r.startPos:null,
+      levelId:r.levelId,from:r.from,to:r.to,end:r.end,reportedIntegrity:reported(r.integrity),integrity:'unknown'};
   });
-  return {active:value.active,levelId:value.levelId,percent:value.percent,
+  return {historySaved:durable?value.historySaved:null,active:value.active,levelId:value.levelId,percent:value.percent,
     practice:value.practice,startPos:value.startPos,runs,reportedIntegrity:reported(value.integrity),integrity:'unknown'};
 }
 if (typeof document !== 'undefined') {
@@ -26,7 +37,8 @@ if (typeof document !== 'undefined') {
     el('progress').value = s.active?s.percent:0;
     el('percent').textContent = s.active?s.percent.toFixed(2)+' %':'–';
     el('integrity').textContent = 'Eclipse/GD: '+report(s.reportedIntegrity)+' · Wertung nicht freigegeben';
-    el('runs').textContent = s.runs.slice().reverse().map(r=>'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r.reportedIntegrity)+' · ungeprüft').join('\n')||'–';
+    el('history').textContent = s.historySaved===true ? 'Lokale Historie: gespeichert · '+s.runs.length+' / 500' : s.historySaved===false?'Lokale Historie: Speicherfehler – GD-Log prüfen':'Ältere Mod-Version · nur RAM';
+    el('runs').textContent = s.runs.slice().reverse().map(r=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r.reportedIntegrity)+' · ungeprüft').join('\n')||'–';
   };
   el('disconnect').onclick = () => {stop();el('state').textContent='Getrennt';el('token').value='';};
   el('connect').onclick = () => {
