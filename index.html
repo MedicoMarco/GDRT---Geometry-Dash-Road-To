@@ -134,9 +134,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 :root[data-theme="light"] .brand svg [fill="#7f8ba3"],:root[data-theme="light"] .route-art svg [fill="#7f8ba3"]{fill:var(--mu)}
 </style></head><body><div class="w">
 <header class="brand-header"><a href="#" class="brand" aria-label="GDRT Startseite"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none" role="img" aria-label="GDRT Logo: ein Weg durch ein geometrisches G"><path d="M51 8H26L9 25v30l17 17h29l16-16V35H42v12h16v4L49 60H31L21 50V30l10-10h15" stroke="#88f5d5" stroke-width="5" stroke-linejoin="round"/><path d="M29 49l12-12 9-9 14-14" stroke="#b5a0ff" stroke-width="6" stroke-linecap="square"/><path d="M54 8h18v18H54z" fill="#b5a0ff"/><path d="M59 13h3v3h-3zm6 0h3v3h-3zm-6 7h9v3h-9z" fill="#111320"/><circle cx="29" cy="49" r="4" fill="#111320" stroke="#88f5d5" stroke-width="2"/></svg><span class="brand-word">GDRT<span>GEOMETRY DASH ROAD TO</span></span></a><div class="hdr-r"><span class="brand-caption"><i></i> SMALL STEPS. NEW HARDEST.</span><button type="button" class="thtg" id="thTg" aria-label="Zum hellen Modus wechseln" title="Zum hellen Modus wechseln"><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div></header><div class="intro"><div><span class="eyebrow">DEIN NÄCHSTES LEVEL BEGINNT HIER</span><h1>Große Ziele.<br><span>Deine eigene Road.</span></h1><p>Trainiere deine Skills. Finde deinen Rhythmus.<br>Und mach aus deinem nächsten Ziel einen Abschluss.</p></div><div class="route-art" aria-hidden="true"><span class="art-label">EVERY RUN COUNTS</span><svg viewBox="0 0 330 165" fill="none"><path d="M10 140H72L113 99h60l57-57h85" stroke="#2c3445" stroke-width="2"/><path d="M10 140H72L113 99h60l57-57h85" stroke="#88f5d5" stroke-width="3" stroke-dasharray="160 250"/><circle cx="72" cy="140" r="6" fill="#88f5d5"/><circle cx="173" cy="99" r="6" fill="#111320" stroke="#88f5d5" stroke-width="2"/><path d="m274 22 20 20-20 20-20-20z" fill="#b5a0ff"/><path d="m266 41 6 6 12-13" stroke="#111320" stroke-width="3"/><text x="48" y="116" fill="#7f8ba3" font-size="10">START</text><text x="142" y="77" fill="#7f8ba3" font-size="10">LEVEL UP</text><text x="245" y="84" fill="#b5a0ff" font-size="10">YOUR NEXT BEST</text></svg></div></div>
-<nav aria-label="Hauptnavigation"><button class="on" data-t="dash">Dashboard</button><button data-t="road">Road to</button><button data-t="train">Training</button><button data-t="quest">Quests</button><button data-t="prof">Profil</button><button data-t="all">Demons</button><button data-t="info">Einstellungen</button></nav>
+<nav aria-label="Hauptnavigation"><button class="on" data-t="dash">Dashboard</button><button data-t="road">Road to</button><button data-t="train">Training</button><button data-t="perf">Performance</button><button data-t="quest">Quests</button><button data-t="prof">Profil</button><button data-t="all">Demons</button><button data-t="info">Einstellungen</button></nav>
 
-<section id="dash"><div id="dashC"></div></section>
+<section id="dash"><div id="dashC"></div></section><section id="perf" class="hid"><div id="perfC"></div></section>
 <section id="road" class="hid">
  <div class="box road-setup"><div class="section-heading"><span class="section-number">01 /</span><div><h2>Plane deinen nächsten Sprung</h2><p>Von deinem Hardest zu deinem nächsten Meilenstein.</p></div><span class="catalog-pill">11.465 Level im Katalog</span></div>
   <div class="g">
@@ -146,7 +146,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
    <div><label>Ausgeschlossene Level (optional)</label><div class="ac" id="acX"></div><div class="chips" id="chX"></div></div>
   </div>
     <div style="margin-top:14px"><label for="nvl">Bekanntheit der Level</label><select id="nvl" class="inp"><option value="0">Bekannte Level bevorzugen (viele Downloads)</option><option value="1" selected>Ausgewogen</option><option value="2">Auch weniger bekannte Level (wenige Downloads)</option></select><p class="note" id="nvlN" style="margin:6px 0 0"></p></div>
-    <div style="margin-top:14px"><label>Sprunggröße</label><select id="stp" class="inp"><option value="1">Mikro (so viele Stufen wie möglich)</option><option value="1.4">Fein</option><option value="2">Normal</option><option value="3">Grob</option><option value="4.5">Sprunghaft (wenige Stufen)</option></select></div>
+    <div style="margin-top:14px"><label>Road-Typ</label><select id="webRoadType" class="inp"><option value="Fast">Fast Road</option><option value="Balanced">Balanced Road</option><option value="Skill">Skill Road</option><option value="Enjoyment">Enjoyment Road</option><option value="Consistency">Consistency Road</option></select><label>Bevorzugtes Gameplay (Enjoyment Road)</label><select id="webRoadStyle" class="inp"><option value="">Alle</option><option>Cube</option><option>Ship</option><option>Wave</option><option>Ball</option><option>UFO</option><option>Robot</option><option>Spider</option><option>Swing</option><option>Timings</option><option>Memory</option><option>Duals</option><option>High CPS</option></select><p class="note">Fast: wenige Schritte · Skill: Zielskills · Consistency: kleinere Sprünge · Enjoyment: Spielspaß und Gameplay.</p></div><div style="margin-top:14px"><label>Sprunggröße</label><select id="stp" class="inp"><option value="1">Mikro (so viele Stufen wie möglich)</option><option value="1.4">Fein</option><option value="2">Normal</option><option value="3">Grob</option><option value="4.5">Sprunghaft (wenige Stufen)</option></select></div>
   <button class="go" id="go">Meine Road erstellen <span aria-hidden="true">↗</span></button>
  </div>
  <div id="out"></div>
@@ -325,30 +325,32 @@ AC($("acW"),"Wunschlevel hinzufügen …",i=>{if(!S.wish.includes(i))S.wish.push
 AC($("acX"),"Level ausschließen …",i=>{if(!S.ex.includes(i))S.ex.push(i);S.wish=S.wish.filter(x=>x!=i);drawSel();save()});
 document.addEventListener("click",e=>{const b=e.target.closest(".chip button");if(b){S[b.dataset.k]=S[b.dataset.k].filter(x=>x!=b.dataset.i);drawSel();save()}});
 
+function webRoadScore(l,b,wish,mode,progress){
+ const target=gdrtTargets(b),tags=gdrtTargets(l),xp=gdrtSkillXP(l);
+ const relevance=target.reduce((s,n)=>{
+  const slot=K.findIndex((_,k)=>gdrtSlotName(k)===n);
+  const manual=slot>=0&&P.skills[slot]!=null?Number(P.skills[slot]):null;
+  // Experience is not ability. The legacy manual assessment is a fallback,
+  // until Connect provides per-mode performance evidence.
+  const weak=manual!=null?1+(5-manual)/5:1;
+  const exp=progress[n]?.xp||0;
+  return s+(tags.includes(n)?1:0)*weak/(1+.03*Math.log1p(exp))+(xp[n]||0)*.25;
+ },0)/Math.max(1,target.length);
+ const enjoy=Number.isFinite(l.e)?(l.e-5)/5:0,style=S.roadStyle&&tags.includes(S.roadStyle)?1:0;
+ const value=mode==="Fast"?.5*relevance:mode==="Skill"?7*relevance:mode==="Enjoyment"?4*enjoy+5*style+relevance:mode==="Consistency"?3*relevance+(l.len?Math.min(1,l.len/150):0):2.5*relevance+.4*enjoy;
+ return value+(wish.includes(l.id)?8:0)-Math.min(3,HC(l))*.5+NV(l);
+}
 function gen(a,b,wish,ex){
  if((!a.v&&!a.r)||(!b.v&&!b.r))return{err:"Für Hardest und Ziel wird ein GDDL-Tier oder Demonlist-Rang benötigt."};
- const gap=b.d-a.d,targets=gdrtTargets(b),progress=gdrtProgress(),weight=n=>P&&P.set.weak===false?1:gdrtWeakness(n,progress),w=K.map((_,k)=>targets.includes(gdrtSlotName(k))?weight(gdrtSlotName(k)):0),ws=w.reduce((x,y)=>x+y,0)||1,notes=[];
- if(gap<=.05)return{err:'Das Ziellevel muss schwerer sein als dein aktueller Hardest.'};
- const cand=L.filter(l=>(l.v||l.r)&&l!==a&&l!==b&&!ex.includes(l.id)&&!isDone(l)&&l.d>a.d-.3&&l.d<b.d);
- if(!targets.length)notes.push('Für das Ziel fehlen GDDP-Skillsets und XP. Die Road orientiert sich an der Schwierigkeit.');
- if(!cand.length)return{path:[],w,ws,notes:[...notes,'Keine passenden Zwischenlevel im Katalog. Wähle ein näher liegendes Ziel oder ergänze den zentralen Katalog.']};
- const wanted=wish.map(i=>L[i]).filter(l=>cand.includes(l)),weak=targets.filter(n=>(progress[n]?.level||1)<=2),extra=P&&P.set.weak===false?0:Math.min(4,weak.length);
- let n=Math.min(18,cand.length,Math.max(wanted.length,Math.max(1,Math.round(gap/((S.step||2)*MD().m))-1)+extra)),path=[],previous=a;
- const projected=Object.fromEntries(Object.entries(progress).map(([name,v])=>[name,v.xp]));
- for(let i=0;i<n;i++){
-  const ideal=a.d+gap*(i+1)/(n+1),remaining=wanted.filter(l=>!path.includes(l)),left=n-i;
-  let pool=cand.filter(l=>!path.includes(l)&&l.d>=previous.d);
-  if(remaining.length>=left)pool=pool.filter(l=>remaining.includes(l));
-  if(!pool.length)break;
-  const nextWish=remaining.slice().sort((x,y)=>x.d-y.d)[0];if(nextWish)pool=pool.filter(l=>l.d<=nextWish.d||l===nextWish);
-  const scored=pool.map(l=>{const xp=gdrtSkillXP(l);let training=0;for(const name of targets){const gain=xp[name]||0,current=projected[name]||0,base=progress[name]?.xp||0;training+=gain*weight(name)/(1+(current-base)/6)}return{l,score:-Math.abs(l.d-ideal)*1.4-Math.max(0,l.d-previous.d-gap/(n+1)*1.8)*MD().pen+training*1.8+(wanted.includes(l)?8:0)-Math.min(3,HC(l))*.7+NV(l)}}).sort((x,y)=>y.score-x.score||x.l.d-y.l.d);
-  if(!scored.length)break;const chosen=scored[0].l;path.push(chosen);for(const[name,v]of Object.entries(gdrtSkillXP(chosen)))projected[name]=(projected[name]||0)+v;previous=chosen;
- }
- if(weak.length)notes.push(`Trainingsfokus: ${weak.join(', ')}. Niedrige Skilllevel erhalten mehr passende Zwischenlevel mit echten XP.`);
- if(!wanted.every(l=>path.includes(l)))notes.push('Nicht alle Wunschlevel lassen sich in aufsteigender Schwierigkeit einbauen.');
- const unsupported=targets.filter(name=>!cand.some(l=>(gdrtSkillXP(l)[name]||0)>0));if(unsupported.length)notes.push(`Für ${unsupported.join(', ')} gibt es im passenden Bereich keine Level mit dokumentierten XP.`);
- if(+S.nov==0||+S.nov==2){const fm=fameMap(),hit=path.filter(l=>fm.has(l.id)).length;notes.push(fm.size?`Bekanntheit: ${+S.nov==0?"Bekannte":"Weniger bekannte"} Level werden anhand der Downloadzahlen bevorzugt (im Vergleich zu Leveln ähnlicher Schwierigkeit). Für ${hit} von ${path.length} Zwischenleveln liegt eine Downloadzahl vor.`:"Für die Auswahl nach Bekanntheit sind keine Downloadzahlen vorhanden, sie wird deshalb nicht berücksichtigt.")}
- return{path,w,ws,notes,targets};
+ const mode=webRoad.type(S.roadType),progress=gdrtProgress(),targets=gdrtTargets(b),w=K.map((_,k)=>targets.includes(gdrtSlotName(k))?1:0),ws=w.reduce((x,y)=>x+y,0)||1;
+ const cand=L.filter(l=>(l.v||l.r)&&l!==a&&l!==b&&!ex.includes(l.id)&&!isDone(l));
+ const result=webRoad.solve(cand,a.d,b.d,+S.step||2,mode,l=>webRoadScore(l,b,wish,mode,progress));
+ if(result.err)return result;
+ const notes=[mode+" Road · maximaler Schwierigkeitssprung "+result.cap.toFixed(2)+" (interne Skala)."];
+ if(!targets.length)notes.push("Keine dokumentierten Zielskills; Schwierigkeit als Basis.");
+ if(wish.some(i=>cand.some(l=>l.id===i)&&!result.path.some(l=>l.id===i)))notes.push("Nicht alle Wunschlevel passen in die Sprunggrenze.");
+ notes.push("GDDP-XP messen Erfahrung, nicht Fähigkeit. Automatische Gamemode-Messdaten sind noch nicht verfügbar.");
+ return {...result,w,ws,notes,targets};
 }
 function lvlCard(l,i,kind,prev,cov,r){
  const done=isDone(l),target=L[S.b],focus=target?gdrtTargets(target).filter(n=>(gdrtSkillXP(l)[n]||0)>0).sort((a,b)=>gdrtWeakness(b)-gdrtWeakness(a)):[],ex=kind==='start'?'Dein Ausgangspunkt. Trage deinen Abschluss im Profil ein, damit seine XP und die Quest-Freischaltung zählen.':kind==='end'?'Dein Ziel. Seine GDDP-Skillsets bestimmen die Vorbereitung.':focus.length?`Gibt XP für ${focus.map(esc).join(', ')} und bereitet dich auf ${esc(target.n)} vor.`:'Verkleinert den Schwierigkeitssprung. Für die Zielskills sind hier keine XP dokumentiert.';
@@ -356,7 +358,7 @@ function lvlCard(l,i,kind,prev,cov,r){
 }
 function render(){const r=S.route;if(!r){$('out').innerHTML='';return}if(r.err){$('out').innerHTML=`<div class="warn">${esc(r.err)}</div>`;return}const a=L[S.a],b=L[S.b];if(!a||!b)return;const path=(r.path||[]).map(i=>L[i]).filter(Boolean),done=path.filter(isDone).length,targets=gdrtTargets(b);let prev=a;const cards=path.map((l,i)=>{const card=lvlCard(l,i+1,'mid',prev,[],r);prev=l;return card}).join('');$('out').innerHTML=`${(r.notes||[]).map(n=>`<div class="warn">${esc(n)}</div>`).join('')}<div class="why"><b>Deine Road nach ${esc(b.n)}</b><p>${path.length} Zwischenlevel mit aufsteigender Schwierigkeit. ${targets.length?`Dein Trainingsfokus: ${targets.map(esc).join(', ')}. Die Auswahl berücksichtigt deine erspielten Skilllevel und echte GDDP-XP.`:'Für dieses Ziel sind noch keine GDDP-Skillsets verfügbar.'}</p></div><div class="row" style="justify-content:space-between"><b>Fortschritt</b><span class="row"><span class="note">${done} / ${path.length} geschafft</span><button class="lk" id="regen">Gesamte Route neu generieren</button></span></div><div class="prog"><i style="width:${path.length?done/path.length*100:0}%"></i></div><div class="tl">${lvlCard(a,0,'start',a,[],r)}${cards}${lvlCard(b,0,'end',prev,[],r)}</div>`}
 
-$("go").onclick=()=>{S.step=+$("stp").value;S.nov=$("nvl").value;if(S.a==null||S.b==null){$("out").innerHTML='<div class="warn">Bitte wähle Hardest und Ziellevel aus.</div>';return}
+$("go").onclick=()=>{S.step=+$("stp").value;S.nov=$("nvl").value;S.roadType=webRoad.type($("webRoadType").value);S.roadStyle=$("webRoadStyle").value;if(S.a==null||S.b==null){$("out").innerHTML='<div class="warn">Bitte wähle Hardest und Ziellevel aus.</div>';return}
  if(S.a==S.b){$("out").innerHTML='<div class="warn">Hardest und Ziel sind identisch.</div>';return}
  S.route=gen(L[S.a],L[S.b],S.wish,S.ex);if(S.route.path)S.route.path=S.route.path.map(l=>l.id);S.route.w=S.route.w;S.route.at=Date.now();if(S.route.path)histAdd(S.route.path);save();render();$("out").scrollIntoView({behavior:"smooth"})};
 $("out").addEventListener("change",e=>{const c=e.target.dataset.c;if(c!=null){const l=L[c];e.target.checked=isDone(l);if(!isDone(l))askDone(l)}});
@@ -365,7 +367,7 @@ function detail(l){const q=encodeURIComponent(l.n+" Geometry Dash");$("dlg").inn
  ${profileHtml(l)}
  <p class="note">Song: ${esc(l.song||"unbekannt")} · Dauer: ${l.len?Math.floor(l.len/60)+":"+String(l.len%60).padStart(2,"0"):"unbekannt"} · Enjoyment: ${l.e!=null?Number(l.e).toFixed(2):"unbekannt"} · Level-ID: ${l.gid||"unbekannt"} · Demon-Difficulty: ${clsOf(l)||"unbekannt"} · Downloads: ${l.dl!=null?l.dl.toLocaleString("de-DE"):"unbekannt"} · Objekte: ${l.ob?l.ob.toLocaleString("de-DE"):"unbekannt"} · Ersteller: ${esc(l.cr||"unbekannt")}.</p>
  <div class="row"><a class="lk" target="_blank" rel="noopener" href="${esc(l.vid||"https://www.youtube.com/results?search_query="+q)}">${l.vid?"Verifikation ansehen":"Gameplay auf YouTube suchen"}</a><a class="lk" target="_blank" rel="noopener" href="https://gdladder.com/">GDDL öffnen</a><button class="lk" onclick="dlg.close();startTraining(L[${l.id}])">Training starten</button><button class="lk" onclick="dlg.close();askDone(L[${l.id}])">Als geschafft eintragen</button><button class="lk" onclick="dlg.close()">Schließen</button></div></div>`;$("dlg").showModal()}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));["dash","road","train","quest","prof","all","info"].forEach(id=>$(id).classList.toggle("hid",id!=b.dataset.t));if(b.dataset.t=="dash")renderDashboard();if(b.dataset.t=="train"){renderTrain();loadConnect()}if(b.dataset.t=="quest")renderQuests();if(b.dataset.t=="all")renderAll();if(b.dataset.t=="prof")renderProf();if(b.dataset.t=="info")renderSet()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));["dash","road","train","perf","quest","prof","all","info"].forEach(id=>$(id).classList.toggle("hid",id!=b.dataset.t));if(b.dataset.t=="dash")renderDashboard();if(b.dataset.t=="perf")renderPerformance();if(b.dataset.t=="train"){renderTrain();loadConnect()}if(b.dataset.t=="quest")renderQuests();if(b.dataset.t=="all")renderAll();if(b.dataset.t=="prof")renderProf();if(b.dataset.t=="info")renderSet()});
 const TM={wave:0,ship:1,cube:2,ball:3,ufo:4,robot:5,spider:5,swing:6,timings:7,precision:8,"fast paced":9,"fast-paced":9,memory:10,dual:11};
 function parse(txt){txt=txt.trim();let rows;
  if(txt[0]=="["||txt[0]=="{"){rows=JSON.parse(txt);if(!Array.isArray(rows))rows=rows.levels||rows.data||[]}
@@ -682,7 +684,7 @@ $("alP").onchange=e=>{AL.prof=e.target.checked;AL.n=100;renderAll()};
 $("alF").onclick=e=>{const b=e.target.closest("button[data-cls]");if(b){AL.cls=b.dataset.cls;AL.n=100;renderAll()}};
 $("alSk").onchange=e=>{AL.sk=+e.target.value;AL.n=100;renderAll()};$("alSm").onchange=e=>{AL.sm=+e.target.value;AL.n=100;renderAll()};
 $("alL").onclick=e=>{if(e.target.id=="alM"){AL.n+=100;renderAll();return}const r=e.target.closest(".rw");if(r)detail(L[r.dataset.d])};
-drawSel();render();$("stp").value=S.step||2;$("nvl").value=S.nov==null?"1":S.nov;$("nvl").addEventListener("change",nvHint);nvHint();
+drawSel();render();$("stp").value=S.step||2;$("nvl").value=S.nov==null?"1":S.nov;$("nvl").addEventListener("change",nvHint);nvHint();$("webRoadType").value=["Fast","Balanced","Skill","Enjoyment","Consistency"].includes(S.roadType)?S.roadType:"Balanced";$("webRoadStyle").value=S.roadStyle||"";
 
 
 /* ===== Phase 1: Profile · XP · Achievements · Road-Erweiterungen · Datenverwaltung ===== */
@@ -771,7 +773,7 @@ function askDone(l){const o=P.done[findDone(l)]||{},ed=!!findDone(l);
 // Routenhistorie & Diversität
 function histAdd(path){path.forEach(id=>{const k=lk(L[id]);P.hist[k]=(P.hist[k]||0)+1});P.routes.push({at:Date.now(),a:S.a!=null?lk(L[S.a]):null,b:S.b!=null?lk(L[S.b]):null,keys:path.map(id=>lk(L[id]))});if(P.routes.length>50)P.routes.shift();persist()}
 // Alternativen und einzelne Schritte neu generieren
-function altsFor(i){const r=S.route,path=r.path.map(id=>L[id]),a=L[S.a],b=L[S.b],prev=i?path[i-1]:a,next=i<path.length-1?path[i+1]:b,current=path[i],targets=gdrtTargets(b),progress=gdrtProgress(),used=new Set(path.map(l=>l.id)),w=K.map((_,k)=>targets.includes(gdrtSlotName(k))?gdrtWeakness(gdrtSlotName(k),progress):0);return L.filter(l=>!used.has(l.id)&&!S.ex.includes(l.id)&&!isDone(l)&&!(r.rej||[]).includes(l.id)&&l!==a&&l!==b&&l.d>=prev.d&&l.d<=next.d).map(l=>({c:l,w,sc:-Math.abs(l.d-current.d)*1.4+targets.reduce((sum,n)=>sum+(gdrtSkillXP(l)[n]||0)*gdrtWeakness(n,progress),0)*1.8+NV(l)})).sort((x,y)=>y.sc-x.sc)}
+function altsFor(i){const r=S.route,path=r.path.map(id=>L[id]),a=L[S.a],b=L[S.b],prev=i?path[i-1]:a,next=i<path.length-1?path[i+1]:b,current=path[i],targets=gdrtTargets(b),progress=gdrtProgress(),used=new Set(path.map(l=>l.id)),w=K.map((_,k)=>targets.includes(gdrtSlotName(k))?gdrtWeakness(gdrtSlotName(k),progress):0);return L.filter(l=>!used.has(l.id)&&!S.ex.includes(l.id)&&!isDone(l)&&!(r.rej||[]).includes(l.id)&&l!==a&&l!==b&&(l.v||l.r)&&l.d>prev.d&&l.d<next.d&&(!Number.isFinite(r.cap)||(l.d-prev.d<=r.cap+1e-8&&next.d-l.d<=r.cap+1e-8))).map(l=>({c:l,w,sc:-Math.abs(l.d-current.d)*1.4+targets.reduce((sum,n)=>sum+(gdrtSkillXP(l)[n]||0)*gdrtWeakness(n,progress),0)*1.8+NV(l)})).sort((x,y)=>y.sc-x.sc)}
 
 function swapStep(i,id){const r=S.route;(r.rej=r.rej||[]).push(r.path[i]);r.path[i]=id;histAdd([id]);r.fin=0;save();render()}
 $("out").addEventListener("click",e=>{const g=e.target.closest("[data-rg]"),al=e.target.closest("[data-alt]");
@@ -929,6 +931,44 @@ const webInsights=(()=>{
  return {verified,observations,heat,sections,mastery,analyze,sessions,trend};
 })();
 /* WEB_INSIGHTS_END */
+/* WEB_ROAD_BEGIN */
+const webRoad=(()=>{
+ const types=["Fast","Balanced","Skill","Enjoyment","Consistency"];
+ const type=x=>types.includes(x)?x:"Balanced";
+ function solve(candidates,from,to,step,mode,score){
+  mode=type(mode);step=Number.isFinite(step)?Math.max(1,Math.min(4.5,step)):2;
+  const preferred=step*({Fast:1.8,Balanced:1,Skill:.9,Enjoyment:1,Consistency:.75}[mode]),cap=preferred*(mode==="Fast"?1.25:1.55),eps=1e-8;
+  const c=candidates.filter(l=>Number.isFinite(l.d)&&l.d>from+eps&&l.d<to-eps).sort((a,b)=>a.d-b.d||a.id-b.id);
+  if(to<=from+eps)return {err:"Ziel muss schwieriger sein.",cap};
+  // Every point has an exact minimum number of hops to the target,
+  // computed by the farthest reachable successor on sorted difficulties.
+  const d=[from,...c.map(l=>l.d),to],n=d.length,min=Array(n).fill(Infinity);min[n-1]=0;
+  let j=n-1;
+  for(let i=n-2;i>=0;i--){
+   while(j>i&&d[j]-d[i]>cap+eps)j--;
+   if(j>i&&d[j]>d[i]+eps)min[i]=1+min[j];
+  }
+  if(!Number.isFinite(min[0])||min[0]>16)return {err:"Keine Route innerhalb der Sprunggrenze (maximal 15 Zwischenlevel).",cap};
+  const hops=mode==="Fast"?min[0]:Math.min(16,Math.max(min[0],Math.ceil((to-from)/preferred)));
+  const path=[];let current=0;
+  for(let k=1;k<=hops;k++){
+   if(to-d[current]<=cap+eps&&(mode==="Fast"||k===hops))break;
+   const ideal=from+(to-from)*k/hops,remaining=hops-k;
+   let best=-1,value=-Infinity;
+   for(let i=current+1;i<n-1&&d[i]-d[current]<=cap+eps;i++){
+    if(d[i]<=d[current]+eps||min[i]>remaining)continue;
+    const q=score(c[i-1],mode)-Math.abs(d[i]-ideal)*(mode==="Consistency"?3:1.4);
+    if(q>value){best=i;value=q}
+   }
+   if(best<0){if(to-d[current]<=cap+eps)break;return {err:"Keine gültige Route.",cap}}
+   path.push(c[best-1]);current=best;
+  }
+  if(to-d[current]>cap+eps)return {err:"Letzter Sprung zu groß.",cap};
+  return {path,cap};
+ }
+ return {types,type,solve};
+})();
+/* WEB_ROAD_END */
 // Abschnittsgrenzen: Marker oder Prozent-Fallback
 function bounds(pr){const l=byKey(pr.key),m=[...new Set(pr.marks.map(x=>x.at).filter(x=>x>0&&x<100))].sort((a,b)=>a-b);
  if(m.length)return{src:"marker",c:[0,...m,100]};const n=l&&l.len?clp(Math.round(l.len/25),3,6):4;return{src:"percent",c:Array.from({length:n+1},(_,i)=>Math.round(100*i/n))}}
@@ -987,6 +1027,7 @@ function logRun(a,b,c){const pr=PR();if(!pr||pr.paused)return{err:"Training ist 
 function applyTrainingRun(pr,record){
  pr.runs.push(record);if(pr.runs.length>1500)pr.runs.shift();
  const out={xp:0,done:0,got:[],phase:null,full:record.a===0&&record.b===100};
+ if(pr.lpDone&&webInsights.verified(record)){const rows=webInsights.observations(pr);for(const t of pr.tasks){if(t.m!=="cons"||t.custom||t.s!=="open"||t.n<3||t.adaptive)continue;const m=webInsights.mastery(rows,t.a,t.b);if(m.n>=10&&m.rate>=.85&&m.lower>=.6){t.n--;t.adaptive=1}}}
  out.xp+=evalTasks(pr,out);phase(pr,out);return out;
 }
 const findProj=l=>lk(l) in TR().projects?lk(l):("n"+l.n.toLowerCase()) in TR().projects?"n"+l.n.toLowerCase():null;
@@ -998,7 +1039,7 @@ function sanTrain(t){const o={cur:null,projects:{},paid:{}};if(!t||typeof t!="ob
   const pr={v:2,key:s(p.key||k,60),n:s(p.n,120),d:n(p.d,-50,100,0),created:n(p.created,0,9e15,0),paused:!!p.paused,arch:n(p.arch,0,9e15,0),mode:p.mode=="cons"?"cons":"learn",planV:p.planV===3?3:0,lpDone:p.lpDone?1:0,cpDone:p.cpDone?1:0,
    marks:arr(p.marks).slice(0,20).map(m=>({at:n(m.at,1,99,0),label:s(m.label,40)})).filter(m=>m.at>0),
    hard:arr(p.hard).slice(0,30).map(h=>({a:n(h.a,0,100,0),b:n(h.b,0,100,0),note:s(h.note,100)})).filter(h=>h.b>h.a),
-   tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,paid:x.paid?1:0,at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
+   tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,adaptive:x.adaptive?1:0,paid:x.paid?1:0,at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
    runs:arr(p.runs).slice(-1500).filter(r=>r&&r.ok!==0&&r.ok!==false).map(r=>({t:n(r.t,0,9e15,0),a:n(r.a,0,100,0),b:n(r.b,0,100,100),c:n(r.c,1,50,1),...(/^[a-f0-9]{32}$/.test(r.connectUid)&&typeof r.practice==="boolean"&&typeof r.startPos==="boolean"?{connectUid:r.connectUid,practice:r.practice,startPos:r.startPos,...(webInsights.verified(r)?{end:r.end,rawFrom:r.rawFrom,rawTo:r.rawTo}:{})}:{})})).filter(r=>r.b>r.a)};o.projects[s(k,60)]=pr}
  for(const k of Object.keys(t.paid||{}).slice(0,5000))o.paid[s(k,120)]=1;o.cur=o.projects[t.cur]?t.cur:null;return o}
 function webTrend(points){
@@ -1012,6 +1053,13 @@ function webAnalysis(pr){
  const sessions=webInsights.sessions(a.runs),latest=sessions.at(-1),prev=sessions.at(-2);
  return `<div class="box" style="margin:14px 0" id="webAnalysis"><h3>Trainingsanalyse</h3><div class="stats"><div><b>${a.score==null?"–":a.score+"/100"+(a.provisional?"*":"")}</b><span>Readiness</span></div><div><b>${a.runs.length}</b><span>Erfasste Versuche</span></div><div><b>${a.coverage}%</b><span>Datenabdeckung</span></div></div><h4>Abschnittsbeherrschung</h4>${bars(a.parts)}<h4>Übergänge</h4>${bars(a.links)}<h4>Death Heatmap</h4><div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px">${a.heat.map(x=>`<div title="${x.deaths} Tode / ${x.reached} erreichte Versuche" style="text-align:center;min-width:0"><div style="background:${x.reliable?color(1-x.rate):"#777"};border-radius:5px;padding:7px 1px;color:white;font-size:12px">${percent(x.rate)}</div><small>${x.a}%</small><div class="note">${x.deaths}/${x.reached}</div></div>`).join("")}</div><p class="note">Sterberate = Tode / beobachtete Run-Bereiche; graue Felder: weniger als 10 Versuche. Nur gebuchte Connect-Runs mit neuem Endstatus; kurze, nicht buchbare Runs fehlen. Durchlauf zwischen Start und Ende ist angenommen, nicht framegenau gemessen.</p><h4>Smart Training Coach</h4>${a.focus?`<b>${a.focus.a}–${a.focus.b}% × ${a.focus.n}</b><p class="note">Optionale Schwachstellenempfehlung · ${percent(a.focus.rate)} Erfolg</p>`:'<p class="note">Noch keine ausreichend belegte Schwachstelle. Offene Trainingsziele weiter bearbeiten.</p>'}<h4>Session-Auswertung</h4>${latest?`<p>${latest.attempts} erfasste Attempts · ${latest.deaths} Tode · Normal-Bestwert ${latest.best==null?"–":latest.best.toFixed(1)+"%"} · längster Run ${latest.longest.map(x=>x.toFixed(1)).join("–")}%</p>${prev?`<p class="note">Vorherige Session: ${prev.attempts} Attempts · ${prev.deaths} Tode · Bestwert ${prev.best==null?"–":prev.best.toFixed(1)+"%"}</p>`:""}`:'<p class="note">Noch keine Session-Daten.</p>'}<p class="note">Sessions nach 30 Minuten Abstand; aktive Spielzeit und Gamemode-Daten fehlen im Connect-Protokoll. Readiness ist ein konservativer Trainingsindex, keine Abschlusswahrscheinlichkeit.</p></div>`;
 }
+function renderPerformance(){
+ const rows=projs().map(pr=>{const runs=webInsights.observations(pr),ss=webInsights.sessions(runs),normal=runs.filter(r=>!r.practice&&!r.startPos&&r.rawFrom<1),best=normal.length?Math.max(...normal.map(r=>r.rawTo)):null,longest=runs.slice().sort((a,b)=>(b.rawTo-b.rawFrom)-(a.rawTo-a.rawFrom))[0];return {pr,runs,ss,best,longest}});
+ const total=rows.reduce((s,r)=>s+r.runs.length,0),deaths=rows.reduce((s,r)=>s+r.runs.filter(x=>x.end==="death").length,0),sessions=rows.reduce((s,r)=>s+r.ss.length,0);
+ $("perfC").innerHTML=`<div class="box"><h2>Performance Center</h2><div class="stats">${[["Erfasste Attempts",total],["Tode",deaths],["Sessions",sessions],["Trainingslevel",rows.length]].map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join("")}</div><p class="note">Nur gebuchte Connect-Runs mit Endstatus. Ältere und manuelle Runs zählen weiterhin für Trainingsziele. Keine aktive Spielzeit oder echte Gamemode-Leistung verfügbar.</p><h3>Persönliche Rekorde</h3>${rows.map(({pr,runs,ss,best,longest})=>`<div class="box" style="margin:8px 0"><div class="row"><b style="flex:1">${esc(pr.n)}</b><button class="lk" data-perf="${esc(pr.key)}">Analyse</button></div><p class="note">Normal-Bestwert: ${best==null?"–":best.toFixed(1)+"%"} · Längster Run: ${longest?longest.rawFrom.toFixed(1)+"–"+longest.rawTo.toFixed(1)+"%":"–"} · ${runs.length} Attempts · ${ss.length} Sessions</p>${webTrend(webInsights.trend(runs))}</div>`).join("")||"<p class='note'>Noch keine Trainingslevel.</p>"}</div>`;
+}
+$("perfC").addEventListener("click",e=>{const b=e.target.closest("[data-perf]");if(b&&TR().projects[b.dataset.perf]){TR().cur=b.dataset.perf;persist();goTab("train")}});
+
 function renderDashboard(){
  const pr=PR(),l=pr&&byKey(pr.key),xp=Object.values(gdrtProgress()).reduce((s,v)=>s+v.xp,0),r=S.route,mid=r&&!r.err&&Array.isArray(r.path)?r.path.map(i=>L[i]).find(x=>x&&!isDone(x))||L[S.b]:null;
  const tasks=pr?.tasks||[],eligible=tasks.filter(t=>t.m==="learn"||pr.lpDone),done=eligible.filter(t=>t.s==="done").length,pct=eligible.length?Math.round(done/eligible.length*100):0;
@@ -1022,7 +1070,7 @@ $("dashC").addEventListener("click",e=>{const b=e.target.closest("[data-dash]");
 // Darstellung Training
 function tline(pr){const hs=pr.hard.map(h=>`<rect x="${h.a}" y="0" width="${h.b-h.a}" height="9" fill="#ef4444aa"/>`).join(""),ok=union(pr).map(v=>`<rect x="${v[0]}" y="12" width="${v[1]-v[0]}" height="9" fill="#22d3ee99"/>`).join(""),mk=pr.marks.map(m=>`<rect x="${m.at}" y="0" width=".6" height="22" fill="#fff9"/>`).join("");
  return `<svg viewBox="0 0 100 22" preserveAspectRatio="none" style="width:100%;height:36px;background:var(--p2);border-radius:8px">${hs}${ok}${mk}</svg><div class="note"><span style="color:#ef4444">■</span> schwere Stellen · <span style="color:var(--ac2)">■</span> von dir geschaffte Bereiche · <span>│</span> Marker</div>`}
-function goalCard(pr,t){const c=Math.min(cnt(pr,t),t.n),open=t.s=="open";return `<div class="tk ${open?"":"dn"}"><div class="row"><b>${t.a}–${t.b} %</b><span class="tg">Stufe ${t.st}</span>${t.custom?'<span class="tg">eigene</span>':""}${t.s=="done"?'<span class="tg">erledigt</span>':t.s=="skip"?'<span class="tg">übersprungen</span>':""}</div><div class="note">${esc(t.desc)}</div><div class="prog"><i style="width:${t.s=="open"?c/t.n*100:100}%"></i></div><div class="note">${t.s=="open"?c:t.n} / ${t.n} Erfolge in einem Run ${t.a}–${t.b} % oder länger</div><div class="row" style="margin-top:6px">${open?`<button class="lk" data-fill="${t.id}">Run eintragen</button><button class="lk" data-skip="${t.id}">Überspringen</button>`:`<button class="lk" data-reopen="${t.id}">Wieder öffnen</button>`}<button class="lk" data-te="${t.id}">Bearbeiten</button><button class="lk" data-td="${t.id}">Löschen</button></div></div>`}
+function goalCard(pr,t){const c=Math.min(cnt(pr,t),t.n),open=t.s=="open";return `<div class="tk ${open?"":"dn"}"><div class="row"><b>${t.a}–${t.b} %</b><span class="tg">Stufe ${t.st}</span>${t.adaptive?'<span class="tg">adaptiv reduziert</span>':""}${t.custom?'<span class="tg">eigene</span>':""}${t.s=="done"?'<span class="tg">erledigt</span>':t.s=="skip"?'<span class="tg">übersprungen</span>':""}</div><div class="note">${esc(t.desc)}</div><div class="prog"><i style="width:${t.s=="open"?c/t.n*100:100}%"></i></div><div class="note">${t.s=="open"?c:t.n} / ${t.n} Erfolge in einem Run ${t.a}–${t.b} % oder länger</div><div class="row" style="margin-top:6px">${open?`<button class="lk" data-fill="${t.id}">Run eintragen</button><button class="lk" data-skip="${t.id}">Überspringen</button>`:`<button class="lk" data-reopen="${t.id}">Wieder öffnen</button>`}<button class="lk" data-te="${t.id}">Bearbeiten</button><button class="lk" data-td="${t.id}">Löschen</button></div></div>`}
 const ago=t=>{if(!t)return"früher";const d=Math.floor((Date.now()-t)/864e5);return d<=0?"heute":d==1?"gestern":d<30?"vor "+d+" Tagen":new Date(t).toLocaleDateString("de-DE")};
 const lastRun=pr=>pr.runs.length?pr.runs[pr.runs.length-1]:null;
 const lastAct=pr=>{let m=pr.created||0;for(const r of pr.runs)if(r.t>m)m=r.t;for(const t of pr.tasks)if(t.at>m)m=t.at;return m};
@@ -1057,7 +1105,7 @@ function renderTrain(){let migrated=false;for(const p of projs())if(gdrtMigrateT
  <div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Run eintragen</h3><p class="note">Trage einen erfolgreichen Run ein. Alle Ziele, die vollständig in diesem einen Run liegen, werden automatisch erledigt. Getrennte Runs werden nicht zusammengerechnet.</p><div class="row"><input id="rA" class="inp" type="number" min="0" max="99" placeholder="von %" style="width:90px"><input id="rB" class="inp" type="number" min="1" max="100" placeholder="bis %" style="width:90px"><input id="rC" class="inp" type="number" min="1" max="50" value="1" title="Anzahl" style="width:70px"><button class="go" style="margin:0;width:auto;padding:9px 16px" id="rGo" ${pr.paused?"disabled":""}>Als erfolgreich eintragen</button></div>${pr.runs.length?`<div class="note" style="margin-top:8px">Letzte Runs: ${pr.runs.slice(-5).reverse().map((r,i)=>`${r.a}–${r.b} %${r.c>1?" ×"+r.c:""} <button class="lk" data-rr="${pr.runs.length-1-i}" style="padding:1px 8px;min-height:0">✕</button>`).join(" · ")}</div>`:""}<div id="trBan"></div></div>
  <div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Fortschritt im Level</h3>${tline(pr)}</div>
  <details class="box" style="margin-bottom:14px"><summary>Levelstruktur festlegen (optional)</summary><p class="note">${b.src=="marker"?"Aufgaben basieren auf deinen Markern.":"Abschnittsgrenzen werden nicht automatisch erkannt und nie erfunden. Aktuell wird prozentbasiert aufgeteilt."} Trage bekannte Punkte ein (zum Beispiel „Drop“ bei 22 %) und schwere Stellen, dann entstehen passendere Aufgaben.</p>${pr.marks.map((x,i)=>`<div class="row" style="margin:4px 0"><b>${x.at} %</b><span class="note" style="flex:1">${esc(x.label)}</span><button class="lk" data-md="${i}">Entfernen</button></div>`).join("")}<div class="row"><input id="mAt" class="inp" type="number" min="1" max="99" placeholder="bei %" style="width:84px"><input id="mLb" class="inp" placeholder="Name (z. B. Drop)" maxlength="40" style="flex:1;min-width:120px"><button class="lk" id="mAdd">Marker hinzufügen</button></div>${pr.hard.map((h,i)=>`<div class="row" style="margin:4px 0"><b>${h.a}–${h.b} %</b><span class="note" style="flex:1">schwer ${esc(h.note)}</span><button class="lk" data-hd="${i}">Entfernen</button></div>`).join("")}<div class="row" style="margin-top:6px"><input id="hA" class="inp" type="number" min="0" max="100" placeholder="schwer von %" style="width:110px"><input id="hB" class="inp" type="number" min="0" max="100" placeholder="bis %" style="width:84px"><input id="hN" class="inp" placeholder="Notiz" maxlength="100" style="flex:1;min-width:100px"><button class="lk" id="hAdd">Stelle hinzufügen</button></div></details>
- <div class="row" style="margin-bottom:14px"><button class="modeb ${m=="learn"?"on":""}" data-mode="learn"><b>LEARNING PHASE</b><span>${open.length?open.length+" Lernziele offen":"abgeschlossen"} · maximal 25 % je Lernziel</span></button><button class="modeb ${m=="cons"?"on":""} ${pr.lpDone?"":"lock"}" data-mode="cons"><b>${pr.lpDone?"":"🔒 "}CONSISTENCY BUILDER</b><span>${pr.lpDone?"40–100 % · 5–6 Erfolge je Ziel":"nach der Learning Phase"}</span></button></div>${body}${pick}`;
+ <div class="row" style="margin-bottom:14px"><button class="modeb ${m=="learn"?"on":""}" data-mode="learn"><b>LEARNING PHASE</b><span>${open.length?open.length+" Lernziele offen":"abgeschlossen"} · maximal 25 % je Lernziel</span></button><button class="modeb ${m=="cons"?"on":""} ${pr.lpDone?"":"lock"}" data-mode="cons"><b>${pr.lpDone?"":"🔒 "}CONSISTENCY BUILDER</b><span>${pr.lpDone?"40–100 % · adaptive Wiederholungen":"nach der Learning Phase"}</span></button></div>${body}${pick}`;
  AC($("trAdd"),"Demon suchen …",i=>startTraining(L[i]));animBars($("trC"))}
 function askTask(tid){const pr=PR(),t=tid?pr.tasks.find(x=>x.id==tid):null,m=pr.mode;
  $("dlg2").innerHTML=`<div class="fm" style="padding:18px"><h3 style="margin:0 0 8px">${t?"Ziel bearbeiten":"Eigenes Ziel"}</h3><div class="g" style="gap:8px"><div><label>Von %</label><input id="tA" class="inp" type="number" min="0" max="99" value="${t?t.a:0}" style="width:100%"></div><div><label>Bis %</label><input id="tB" class="inp" type="number" min="1" max="100" value="${t?t.b:20}" style="width:100%"></div></div><label>Beschreibung</label><input id="tD" class="inp" maxlength="150" value="${esc(t?t.desc:"Eigenes Ziel")}" style="width:100%"><label>Benötigte erfolgreiche Runs</label><input id="tG" class="inp" type="number" min="1" max="50" value="${t?t.n:1}" style="width:100%"><div class="row" style="margin-top:12px"><button class="go" style="margin:0;flex:1" id="tOk">Speichern</button><button class="lk" id="tCa">Abbrechen</button></div></div>`;
@@ -1153,7 +1201,7 @@ $("setP").addEventListener("click",e=>{if(e.target.id!="gdGo")return;let n=0,xp=
 drawSel();
 
 
-function roadOut(){const k=i=>i!=null&&L[i]?lk(L[i]):null;return{a:k(S.a),b:k(S.b),wish:S.wish.map(k).filter(Boolean),ex:S.ex.map(k).filter(Boolean),step:S.step,nov:S.nov,route:S.route&&S.route.path?{path:S.route.path.map(k).filter(Boolean),rej:(S.route.rej||[]).map(k).filter(Boolean),fin:S.route.fin?1:0,at:S.route.at||0}:null}}
+function roadOut(){const k=i=>i!=null&&L[i]?lk(L[i]):null;return{a:k(S.a),b:k(S.b),wish:S.wish.map(k).filter(Boolean),ex:S.ex.map(k).filter(Boolean),step:S.step,nov:S.nov,roadType:S.roadType,roadStyle:S.roadStyle,route:S.route&&S.route.path?{path:S.route.path.map(k).filter(Boolean),rej:(S.route.rej||[]).map(k).filter(Boolean),fin:S.route.fin?1:0,at:S.route.at||0,cap:S.route.cap}:null}}
 function sanSet(s){return s&&typeof s=="object"?{weak:s.weak!==false,achOpen:!!s.achOpen,qOff:[-1,0,1].includes(+s.qOff)?+s.qOff:0,qSkill:s.qSkill!==false,fx:s.fx!==false,sound:!!s.sound,qHc:["easy","medium","hard","insane","extreme"].includes(s.qHc)?s.qHc:null,qBase:typeof s.qBase=="string"&&s.qBase?s.qBase.slice(0,60):null}:{}}
 function sanQuests(x){const o={ver:0,daily:{key:null,list:[]},weekly:{key:null,list:[]},special:{key:null,list:[]},chain:null,hist:[],used:[],tmpl:[],chainDone:[],chainWeek:null,sx:{pts:{}},skW:{wk:null,g:{}},skLog:[],stats:{daily:0,weekly:0,special:0,chain:0,challenge:0,skill:0,cond:0,nopractice:0,weeklyDemon:0,total:0,streak:0,best:0,lastDay:null,types:{}}};if(!x||typeof x!="object")return o;
  const n=(v,a,b,d)=>{v=parseFloat(v);return isNaN(v)?d:clp(v,a,b)},t=(v,m)=>String(v==null?"":v).slice(0,m),SK=["open","done","locked","expired"],has=(ob,k)=>Object.prototype.hasOwnProperty.call(ob,k);
@@ -1180,7 +1228,7 @@ function sanRoutes(r){return(Array.isArray(r)?r:[]).slice(-50).map(x=>({at:+x.at
 function applyRoad(r){if(!r||typeof r!="object")return;const id=k=>{const l=k&&byKey(String(k));return l?l.id:null};
  S.a=id(r.a);S.b=id(r.b);S.wish=(r.wish||[]).map(id).filter(x=>x!=null);S.ex=(r.ex||[]).map(id).filter(x=>x!=null);
  if([1,1.4,2,3,4.5].includes(+r.step))S.step=+r.step;if(["0","1","2"].includes(String(r.nov)))S.nov=String(r.nov);
- S.route=null;if(r.route&&Array.isArray(r.route.path)&&S.a!=null&&S.b!=null){const path=r.route.path.map(id).filter(x=>x!=null),b=L[S.b];S.route={path,rej:(r.route.rej||[]).map(id).filter(x=>x!=null),fin:r.route.fin?1:0,at:+r.route.at||0,notes:[],w:b.s.map((v,k)=>(v/5)**2*PW(k))}}
+ S.roadType=webRoad.type(r.roadType);S.roadStyle=[...$("webRoadStyle").options].some(o=>o.value===r.roadStyle)?r.roadStyle:"";$("webRoadType").value=S.roadType;$("webRoadStyle").value=S.roadStyle;S.route=null;if(r.route&&Array.isArray(r.route.path)&&S.a!=null&&S.b!=null){const path=r.route.path.map(id).filter(x=>x!=null),b=L[S.b];S.route={path,rej:(r.route.rej||[]).map(id).filter(x=>x!=null),fin:r.route.fin?1:0,at:+r.route.at||0,cap:Number.isFinite(r.route.cap)&&r.route.cap>0?r.route.cap:undefined,notes:[],w:b.s.map((v,k)=>(v/5)**2*PW(k))}}
  save();drawSel();render()}
 $("out").addEventListener("click",e=>{if(e.target.id=="regen")$("go").onclick()});
 
@@ -1536,7 +1584,7 @@ window.gdrtConnect={
    if(earned.length)announce(earned);
    qSweep();
    if(!$("train").classList.contains("hid"))renderTrain();
-   if(!$("prof").classList.contains("hid"))renderProf();if(!$("dash").classList.contains("hid"))renderDashboard();
+   if(!$("prof").classList.contains("hid"))renderProf();if(!$("dash").classList.contains("hid"))renderDashboard();if(!$("perf").classList.contains("hid"))renderPerformance();
   }catch(e){console.error(e)}
   return {state:"booked",count:bookings.length,xp,full};
  }
