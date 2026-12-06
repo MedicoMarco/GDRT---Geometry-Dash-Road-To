@@ -1,4 +1,5 @@
 import {planSnapshot} from './connect-training.mjs';
+import {readLedger} from './connect-receipts.mjs';
 // Protocol v1/v2; the preview intentionally never mutates GDRT progress.
 export function decodeSnapshot(value) {
   const pct = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100;
@@ -30,8 +31,8 @@ export function decodeSnapshot(value) {
 if (typeof document !== 'undefined') {
   const el = id => document.getElementById(id);
   let generation = 0, controller = null, timer = null, latest = null;
-  let profiles = {};
-  const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits erfasst','other-profile':'Anderes Profil','untracked':'Kein passendes Training','paused':'Training pausiert/archiviert','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','awaiting-verification':'Passendes Training · Freigabe ausstehend'};
+  let profiles = {}, owners = {}, ledgerError=false;
+  const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits erfasst','other-profile':'Anderes Profil','untracked':'Kein passendes Training','paused':'Training pausiert/archiviert','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','awaiting-verification':'Passendes Training · Freigabe ausstehend','ledger-error':'Buchungsnachweis ungültig'};
   function readProfiles(){
     try {
       const db=JSON.parse(localStorage.getItem('gdprofiles')||'null');
@@ -42,6 +43,8 @@ if (typeof document !== 'undefined') {
   function refreshProfiles(){
     const select=el('profile'),previous=select.value;
     profiles=readProfiles();
+    try {owners=readLedger(JSON.parse(localStorage.getItem('gdprofiles')||'null'));ledgerError=false;}
+    catch{owners={};ledgerError=true;}
     const empty=new Option('Profil auswählen','');
     select.replaceChildren(empty);
     for(const [id,p] of Object.entries(profiles)) select.add(new Option(String(p.name||'Spieler').slice(0,120),id));
@@ -53,7 +56,11 @@ if (typeof document !== 'undefined') {
   window.addEventListener('storage',e=>{if(e.key==='gdprofiles'||e.key===null){refreshProfiles();if(latest)display(latest);}});
   function decisions(snapshot){
     const p=profiles[el('profile').value];
-    const result=planSnapshot(snapshot,p,p?.train?.projects||{});
+    if(ledgerError){
+      el('planState').textContent='Buchungsnachweis beschädigt – Zuordnung gesperrt.';
+      return snapshot.runs.map(run=>({run,decision:{state:'ledger-error'}}));
+    }
+    const result=planSnapshot(snapshot,p,p?.train?.projects||{},owners);
     const count=result.filter(x=>x.decision.state==='awaiting-verification').length;
     el('planState').textContent=p?count+' passende Runs · keine automatische Wertung':'Bitte ein Profil wählen.';
     return result;
