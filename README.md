@@ -29,7 +29,7 @@ Funktionstests: native XP, ungültige XP, doppelte Abschlüsse, Levelschwellen, 
 
 ## GDRT Connect – Vorschau im Entwicklungsbranch
 
-Im Training-Tab öffnet **Live-Ansicht öffnen** die Verbindung mit dem lokalen GD-Mod. Nach Eingabe des Kopplungscodes kann die automatische Trainingsbuchung für das aktive Browserprofil eingeschaltet werden. Währenddessen hält dieser Tab den Schreibzugriff auf die Profildaten. Weitere offene GDRT-Editoren müssen vor der Aktivierung geschlossen werden.
+Im Training-Tab zeigt GDRT Connect den laufenden Level-Fortschritt und den Status des letzten Runs. **Live-Ansicht öffnen** zeigt die Verbindungs- und Buchungseinstellungen. Beim Einklappen bleiben Verbindung und Live-Anzeige aktiv. Während der automatischen Buchung für das aktive Browserprofil hält dieser Tab den Schreibzugriff auf die Profildaten. Weitere offene GDRT-Editoren müssen vor der Aktivierung geschlossen werden.
 
 Die Buchung braucht Connect v0.1.4, eine gespeicherte Historie und einen durch Eclipse 1.10.2 und die lokalen Prüfungen freigegebenen Run. Passende gepufferte und neue Runs zählen für aktive Trainingsprojekte anhand der Level-ID. Erkannte Cheats, unbekannter Status und ältere Telemetrie bleiben Diagnose. Die Buchung nutzt die vorhandenen Regeln für Trainingsziele, Phasen und Achievements. Run, Trainings-XP und profilübergreifende Run-ID werden zusammen gespeichert. Gespeicherte IDs verhindern Wiederholungen auch nach einem Reload oder der Wiederherstellung eines älteren Browser-Backups.
 

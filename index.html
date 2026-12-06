@@ -192,7 +192,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   <li>Wunschlevel erhalten einen Bonus, ausgeschlossene Level sind raus. Level ohne Skillprofil werden nur gewählt, wenn nichts Passendes mit Profil existiert.</li>
  </ol></div></div>
 </section>
-<section id="train" class="hid"><div class="box" style="margin-bottom:12px"><div class="row"><div style="flex:1"><b>GDRT Connect</b><p class="note" style="margin:4px 0">Live-Daten und automatische Trainingsbuchung als experimentelle Vorschau.</p></div><button class="lk" id="connectOpen">Live-Ansicht öffnen</button></div></div><div id="trC"></div></section>
+<section id="train" class="hid">
+ <div class="box" style="margin-bottom:12px">
+  <div class="row"><div style="flex:1"><b>GDRT Connect</b><p id="connectStatus" class="note" role="status" style="margin:4px 0">Getrennt</p></div><button class="lk" id="connectOpen" aria-controls="connectPanel" aria-expanded="false">Live-Ansicht öffnen</button></div>
+  <div id="connectLive" hidden style="margin-top:8px">
+   <div class="row" style="justify-content:space-between"><b id="connectLevel"></b><span id="connectPercent"></span></div>
+   <progress id="connectProgress" aria-label="Live-Fortschritt" value="0" max="100" style="width:100%;accent-color:var(--ac2)"></progress>
+   <p class="note" id="connectBooking" style="margin:4px 0"></p><p class="note" id="connectLastRun" style="margin:4px 0"></p>
+  </div>
+  <div id="connectPanel" hidden><iframe id="connectFrame" title="GDRT Connect Live-Ansicht" style="display:block;width:100%;height:min(75vh,720px);border:0;margin-top:8px"></iframe></div>
+ </div>
+ <div id="trC"></div>
+</section>
 <section id="quest" class="hid"><div id="qC"></div></section>
 <section id="prof" class="hid"><div id="profC"></div></section>
 <section id="all" class="hid">
@@ -200,7 +211,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
  <div id="alL" style="margin-top:12px"></div>
 </section>
 <footer class="gdrt-footer"><span>GDRT · GEOMETRY DASH ROAD TO</span><span>Built for the next personal best.</span></footer><dialog id="dlg"></dialog><dialog id="dlg2"></dialog>
-<dialog id="connectDialog" aria-label="GDRT Connect" style="width:min(95vw,800px);max-width:95vw"><div class="box"><form method="dialog"><button class="lk">Schließen</button></form><iframe id="connectFrame" title="GDRT Connect Live-Ansicht" style="display:block;width:100%;height:min(75vh,720px);border:0;margin-top:8px"></iframe></div></dialog>
 </div>
 <script>
 (async()=>{
@@ -354,7 +364,7 @@ function detail(l){const q=encodeURIComponent(l.n+" Geometry Dash");$("dlg").inn
  ${profileHtml(l)}
  <p class="note">Song: ${esc(l.song||"unbekannt")} · Dauer: ${l.len?Math.floor(l.len/60)+":"+String(l.len%60).padStart(2,"0"):"unbekannt"} · Enjoyment: ${l.e!=null?Number(l.e).toFixed(2):"unbekannt"} · Level-ID: ${l.gid||"unbekannt"} · Demon-Difficulty: ${clsOf(l)||"unbekannt"} · Downloads: ${l.dl!=null?l.dl.toLocaleString("de-DE"):"unbekannt"} · Objekte: ${l.ob?l.ob.toLocaleString("de-DE"):"unbekannt"} · Ersteller: ${esc(l.cr||"unbekannt")}.</p>
  <div class="row"><a class="lk" target="_blank" rel="noopener" href="${esc(l.vid||"https://www.youtube.com/results?search_query="+q)}">${l.vid?"Verifikation ansehen":"Gameplay auf YouTube suchen"}</a><a class="lk" target="_blank" rel="noopener" href="https://gdladder.com/">GDDL öffnen</a><button class="lk" onclick="dlg.close();startTraining(L[${l.id}])">Training starten</button><button class="lk" onclick="dlg.close();askDone(L[${l.id}])">Als geschafft eintragen</button><button class="lk" onclick="dlg.close()">Schließen</button></div></div>`;$("dlg").showModal()}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));["road","train","quest","prof","all","info"].forEach(id=>$(id).classList.toggle("hid",id!=b.dataset.t));if(b.dataset.t=="train")renderTrain();if(b.dataset.t=="quest")renderQuests();if(b.dataset.t=="all")renderAll();if(b.dataset.t=="prof")renderProf();if(b.dataset.t=="info")renderSet()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));["road","train","quest","prof","all","info"].forEach(id=>$(id).classList.toggle("hid",id!=b.dataset.t));if(b.dataset.t=="train"){renderTrain();loadConnect()}if(b.dataset.t=="quest")renderQuests();if(b.dataset.t=="all")renderAll();if(b.dataset.t=="prof")renderProf();if(b.dataset.t=="info")renderSet()});
 const TM={wave:0,ship:1,cube:2,ball:3,ufo:4,robot:5,spider:5,swing:6,timings:7,precision:8,"fast paced":9,"fast-paced":9,memory:10,dual:11};
 function parse(txt){txt=txt.trim();let rows;
  if(txt[0]=="["||txt[0]=="{"){rows=JSON.parse(txt);if(!Array.isArray(rows))rows=rows.levels||rows.data||[]}
@@ -1369,18 +1379,29 @@ for(const[name,group]of [['Wave','Mode'],['Ship','Mode'],['Swing','Mode'],['Timi
 ACH.push(['skillbreadth','◈','Allrounder','6 Modes oder Skillsets mit mindestens 5 XP',150,()=>[Object.values(gdrtProgress()).filter(x=>x.xp>=5).length,6]]);
 P.skillAwards=gdrtSanAwards(P.skillAwards);gdrtSyncProgress();persist();
 for(const p of projs())gdrtMigrateTraining(p);
-const connectDialog=$("connectDialog"),connectFrame=$("connectFrame");
-let connectReceipts,bookingChange=Promise.resolve();
+const connectPanel=$("connectPanel"),connectFrame=$("connectFrame");
+let connectReceipts,connectLoading,bookingChange=Promise.resolve();
+function loadConnect(){
+ if(location.protocol==="file:"||!window.gdrtConnect)return;
+ return connectLoading??=import("./connect-receipts.mjs").then(receipts=>{
+  connectReceipts=receipts;
+  connectFrame.src="./connect-preview.html";
+ }).catch(error=>{
+  connectLoading=null;
+  console.error(error);
+  $("connectStatus").textContent="Die Live-Ansicht konnte nicht geladen werden.";
+ });
+}
 function connectMode(enabled){
  bookingChange=bookingChange.catch(console.error).then(async()=>{
   if(!locks)return "unavailable";
-  if(enabled&&connectDialog.open){
+  if(enabled&&connectFrame.hasAttribute("src")){
    if(profileLock==="exclusive")return "enabled";
    await releaseProfileLock();
    let keepExclusive=false;
    try{
     if(!await holdProfileLock("exclusive",true))return "busy";
-    if(!connectDialog.open)return "disabled";
+    if(!connectFrame.hasAttribute("src"))return "disabled";
     if(!connectProfileCurrent())return "stale";
     keepExclusive=true;
     return "enabled";
@@ -1405,8 +1426,22 @@ function connectProfileCurrent(){
 window.gdrtConnect={
  profile:()=>P.id,
  setEnabled:(client,enabled)=>client===connectFrame.contentWindow?connectMode(enabled):Promise.resolve("unavailable"),
+ live(client,status,snapshot,booking,last){
+  if(client!==connectFrame.contentWindow)return;
+  if($("connectStatus").textContent!==status)$("connectStatus").textContent=status;
+  $("connectLive").hidden=!snapshot;
+  if(!snapshot)return;
+  const {active,levelId,percent}=snapshot;
+  const name=levelId>22?byKey("g"+levelId)?.n:null;
+  $("connectLevel").textContent=active?(name||"Level #"+levelId):"Kein aktives Level";
+  $("connectPercent").textContent=active?percent.toLocaleString("de-DE",{maximumFractionDigits:1})+" %":"";
+  $("connectProgress").value=active?percent:0;
+  $("connectProgress").hidden=!active;
+  $("connectBooking").textContent=booking?"Automatische Buchung aktiv · Wertung nach dem Run":"Automatische Buchung aus";
+  $("connectLastRun").textContent=last?"Letzter Run · "+last.range+" · "+last.result:"";
+ },
  book(client,snapshot){
-  if(!connectDialog.open||client!==connectFrame.contentWindow||profileLock!=="exclusive")return {state:"disabled"};
+  if(!connectFrame.hasAttribute("src")||client!==connectFrame.contentWindow||profileLock!=="exclusive")return {state:"disabled"};
   if(!connectProfileCurrent())return {state:"stale"};
   let booking;
   try{booking=connectReceipts.prepareBookings(DB,P.id,snapshot)}catch{return {state:"ledger-error"}}
@@ -1437,19 +1472,13 @@ window.gdrtConnect={
   return {state:"booked",count:bookings.length,xp,full};
  }
 };
-$("connectOpen").onclick=async()=>{
+$("connectOpen").onclick=()=>{
  if(location.protocol==="file:"){window.open("./connect-preview.html","_blank","noopener");return}
- try{
-  connectReceipts??=await import("./connect-receipts.mjs");
-  if(connectDialog.open)return;
-  connectFrame.src="./connect-preview.html";
-  connectDialog.showModal();
- }catch(e){console.error(e);toast("Die Live-Ansicht konnte nicht geladen werden.")}
+ loadConnect();
+ connectPanel.hidden=!connectPanel.hidden;
+ $("connectOpen").setAttribute("aria-expanded",String(!connectPanel.hidden));
+ $("connectOpen").textContent=connectPanel.hidden?"Live-Ansicht öffnen":"Live-Details einklappen";
 };
-connectDialog.addEventListener("close",()=>{
- connectFrame.removeAttribute("src");
- connectMode(false).catch(console.error);
-});
 Object.assign(window,{askDone,startTraining,editProfile,L});window.__ready=true;
 })().catch(e=>{document.body.insertAdjacentHTML("afterbegin","<pre style='color:#e5484d;padding:12px;white-space:pre-wrap'>Startfehler: "+String(e&&e.message||e).replace(/[<&]/g,"")+"</pre>");console.error(e)});
 </script></body></html>
