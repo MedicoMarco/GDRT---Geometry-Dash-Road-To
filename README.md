@@ -26,3 +26,13 @@ Profile und Trainingsfortschritte bleiben im Browser des Besuchers. Die Einstell
 ## Prüfumfang
 
 Funktionstests: native XP, ungültige XP, doppelte Abschlüsse, Levelschwellen, Profil-Backup, Trainingslängen, Questformeln und Freischaltung. Integrationstests mit den echten Quelldaten: eindeutige IDs, Original-XP und Startpos, Quest-Grenzen, Road-Generierung und Ansichten. Browserprüfung: Levelsuche, Road, Trainer mit Startpos, Quest-Sperre, Profilgraph sowie Layout bei 390 px Breite.
+
+## GDRT Connect – Vorschau im Entwicklungsbranch
+
+Im Training-Tab öffnet **Live-Ansicht öffnen** die Verbindung mit dem lokalen GD-Mod. Nach Eingabe des Kopplungscodes kann die automatische Trainingsbuchung für das aktive Browserprofil eingeschaltet werden. Währenddessen hält dieser Tab den Schreibzugriff auf die Profildaten. Weitere offene GDRT-Editoren müssen vor der Aktivierung geschlossen werden.
+
+Die Buchung braucht Connect v0.1.4, eine gespeicherte Historie und einen durch Eclipse 1.10.2 und die lokalen Prüfungen freigegebenen Run. Passende gepufferte und neue Runs zählen für aktive Trainingsprojekte anhand der Level-ID. Erkannte Cheats, unbekannter Status und ältere Telemetrie bleiben Diagnose. Die Buchung nutzt die vorhandenen Regeln für Trainingsziele, Phasen und Achievements. Run, Trainings-XP und profilübergreifende Run-ID werden zusammen gespeichert. Gespeicherte IDs verhindern Wiederholungen auch nach einem Reload oder der Wiederherstellung eines älteren Browser-Backups.
+
+Bei Verbindungsfehlern versucht der Browser den Abruf erneut. Nach einem GD-Neustart und einem abgelehnten Code kann die Kopplung mit dem neuen Code eingerichtet werden. Gepufferte Run-IDs bleiben über den Neustart erhalten. Der native Puffer hält bis zu 500 Runs.
+
+Die GitHub-CI prüft die Buchungsregeln und den Training-Tab in Chromium mit simulierter Loopback-Telemetrie. Die Vorschau erfordert vor einer Veröffentlichung weiterhin einen Laufzeittest mit Geometry Dash, Eclipse und dem echten Connect-Mod.

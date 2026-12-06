@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://i.ytimg.com; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://i.ytimg.com; connect-src 'none'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2080%2080%22%20fill%3D%22none%22%20role%3D%22img%22%20aria-label%3D%22GDRT%20Logo%3A%20ein%20Weg%20durch%20ein%20geometrisches%20G%22%3E%3Cpath%20d%3D%22M51%208H26L9%2025v30l17%2017h29l16-16V35H42v12h16v4L49%2060H31L21%2050V30l10-10h15%22%20stroke%3D%22%2388f5d5%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M29%2049l12-12%209-9%2014-14%22%20stroke%3D%22%23b5a0ff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M54%208h18v18H54z%22%20fill%3D%22%23b5a0ff%22%2F%3E%3Cpath%20d%3D%22M59%2013h3v3h-3zm6%200h3v3h-3zm-6%207h9v3h-9z%22%20fill%3D%22%23111320%22%2F%3E%3Ccircle%20cx%3D%2229%22%20cy%3D%2249%22%20r%3D%224%22%20fill%3D%22%23111320%22%20stroke%3D%22%2388f5d5%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E"><title>GDRT — Geometry Dash Road To</title><meta name="description" content="Deine persönliche Geometry Dash Road: GDDP Skill-XP, leichte Quests und gezieltes Training.">
 <meta name="theme-color" content="#0b0e17"><script>(function(){var m="auto";try{m=localStorage.getItem("gdrt_theme")||"auto"}catch(e){}if(m!="light"&&m!="dark")m="auto";var d=document.documentElement,l=m=="light"||(m=="auto"&&typeof matchMedia=="function"&&matchMedia("(prefers-color-scheme: light)").matches);d.setAttribute("data-theme-mode",m);d.setAttribute("data-theme",l?"light":"dark");var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute("content",l?"#f3f5fa":"#0b0e17")})()</script>
 <style>
@@ -192,7 +192,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   <li>Wunschlevel erhalten einen Bonus, ausgeschlossene Level sind raus. Level ohne Skillprofil werden nur gewählt, wenn nichts Passendes mit Profil existiert.</li>
  </ol></div></div>
 </section>
-<section id="train" class="hid"><div id="trC"></div></section>
+<section id="train" class="hid"><div class="box" style="margin-bottom:12px"><div class="row"><div style="flex:1"><b>GDRT Connect</b><p class="note" style="margin:4px 0">Live-Daten und automatische Trainingsbuchung als experimentelle Vorschau.</p></div><button class="lk" id="connectOpen">Live-Ansicht öffnen</button></div></div><div id="trC"></div></section>
 <section id="quest" class="hid"><div id="qC"></div></section>
 <section id="prof" class="hid"><div id="profC"></div></section>
 <section id="all" class="hid">
@@ -200,9 +200,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
  <div id="alL" style="margin-top:12px"></div>
 </section>
 <footer class="gdrt-footer"><span>GDRT · GEOMETRY DASH ROAD TO</span><span>Built for the next personal best.</span></footer><dialog id="dlg"></dialog><dialog id="dlg2"></dialog>
+<dialog id="connectDialog" aria-label="GDRT Connect" style="width:min(95vw,800px);max-width:95vw"><div class="box"><form method="dialog"><button class="lk">Schließen</button></form><iframe id="connectFrame" title="GDRT Connect Live-Ansicht" style="display:block;width:100%;height:min(75vh,720px);border:0;margin-top:8px"></iframe></div></dialog>
 </div>
 <script>
 (async()=>{
+// Other profile editors hold a shared lock. Connect takes exclusive access
+// before changing the same localStorage document as the manual editor.
+const locks=location.protocol!=="file:"?navigator.locks:null;
+let profileLock=null,releaseProfileLock=null;
+function holdProfileLock(mode,ifAvailable=false){
+ return new Promise((resolve,reject)=>{
+  const pending=locks.request("gdrt-profile-editor",{mode,ifAvailable},lock=>{
+   if(!lock){resolve(false);return}
+   profileLock=mode;
+   return new Promise(release=>{
+    releaseProfileLock=()=>{profileLock=null;releaseProfileLock=null;release();return pending};
+    resolve(true);
+   });
+  }).catch(reject);
+ });
+}
+if(locks){
+ const loading=setTimeout(()=>document.body.insertAdjacentHTML("afterbegin",'<p id="profileWait" role="status" style="padding:12px">Ein anderer GDRT-Tab bucht Trainingsruns. Sobald dort die Live-Ansicht geschlossen wird, lädt dieser Tab.</p>'),400);
+ try{await holdProfileLock("shared")}finally{clearTimeout(loading);document.getElementById("profileWait")?.remove()}
+}
+window.addEventListener("pagehide",e=>{if(e.persisted)releaseProfileLock?.()});
+window.addEventListener("pageshow",e=>{if(e.persisted&&locks)location.reload()});
 var P;
 const KV=(()=>{let db=null;
  const open=()=>new Promise(res=>{try{const r=indexedDB.open("gdroad",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{db=r.result;res(db)};r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}});
@@ -663,9 +686,9 @@ const lvlInfo=xp=>{let n=1;while(xp>=need(n)){xp-=need(n);n++}return{n,cur:xp,ne
 const CLS=["easy","medium","hard","insane","extreme"];
 const clsOf=l=>{const d=(l.df||"").toLowerCase();for(const c of ["extreme","insane","hard","medium","easy"])if(d.includes(c))return c;return l.r?"extreme":null};
 // Speicher
-const DBK="gdprofiles",DBV=2;let DB=null,DBNOTE=null;
+const DBK="gdprofiles",DBV=2;let DB=null,DBNOTE=null,storedProfile=null;
 // Gespeicherte Profile laden. Beschädigte Daten werden nie stillschweigend überschrieben, sondern vorher als Kopie gesichert.
-{let raw=null;try{raw=localStorage.getItem(DBK)}catch(e){}
+{let raw=null;try{storedProfile=raw=localStorage.getItem(DBK)}catch(e){}
  try{DB=JSON.parse(raw||"null")}catch(e){DB=null;if(raw){try{localStorage.setItem("gdcorrupt",raw);DBNOTE="Die gespeicherten Profildaten waren beschädigt. Eine Kopie wurde gesichert (Speicherschlüssel „gdcorrupt“), es startet ein leeres Profil. Falls du ein Backup hast, kannst du es unter Settings wiederherstellen."}catch(x){DBNOTE="Die gespeicherten Profildaten waren beschädigt und konnten nicht gesichert werden."}}}
  if(DB&&(typeof DB!="object"||Array.isArray(DB)||!DB.profiles||typeof DB.profiles!="object")){if(raw){try{localStorage.setItem("gdcorrupt",raw)}catch(x){}DBNOTE="Die Profildaten hatten ein unbekanntes Format. Eine Kopie wurde gesichert (Speicherschlüssel „gdcorrupt“).";}DB=null}
  if(DB&&+DB.v>DBV)DBNOTE="Diese Daten stammen aus einer neueren Version der Seite. Bitte vor weiteren Änderungen ein Backup exportieren."}
@@ -679,7 +702,8 @@ if(!(DB.v>=DBV))DB.v=DBV;
 if(!DB.profiles[PID()])DB.profiles[PID()]=mkP(PID(),"Spieler");
 P=DB.profiles[PID()];
 if(DBNOTE)setTimeout(()=>toast("⚠️ "+DBNOTE,"",14000),700);
-let PERR=0;const persist=()=>{const j=JSON.stringify(DB);try{localStorage.setItem(DBK,j);return true}catch(e){try{localStorage.removeItem("gdbackup");localStorage.setItem(DBK,j);return true}catch(e2){if(Date.now()-PERR>15000){PERR=Date.now();toast("Speichern fehlgeschlagen (Browser-Speicher voll oder gesperrt). Exportiere deine Daten unter Settings, bevor du weitermachst.")}return false}}};
+function writeProfiles(db){const raw=JSON.stringify(db);localStorage.setItem(DBK,raw);storedProfile=raw}
+let PERR=0;const persist=()=>{if(locks&&!profileLock)return false;try{writeProfiles(DB);return true}catch(e){try{localStorage.removeItem("gdbackup");writeProfiles(DB);return true}catch(e2){if(Date.now()-PERR>15000){PERR=Date.now();toast("Speichern fehlgeschlagen (Browser-Speicher voll oder gesperrt). Exportiere deine Daten unter Settings, bevor du weitermachst.")}return false}}};
 const backup=()=>{try{localStorage.setItem("gdbackup",JSON.stringify({at:Date.now(),db:DB}))}catch(e){}};
 try{const b=JSON.parse(localStorage.getItem("gdbackup")||"null");if(!b||Date.now()-b.at>864e5)backup()}catch(e){}
 const totalXP=()=>P.xpLog.reduce((a,x)=>a+(+x.xp||0),0);
@@ -706,7 +730,7 @@ const ACH=[...[1,5,10,25,50,100,250].map((n,i)=>["n"+n,["🔷","⭐","🌟","�
 ["skill6","🎯","Skill Explorer","Demons mit 6 verschiedenen Haupt-Skills geschafft",250,()=>[skN(),6]],
 ["rate10","📝","Critic","10 Demons mit Enjoyment bewertet",150,()=>[cntf(x=>x.en!=null),10]],
 ["note5","🗒️","Documented","5 Demons mit Notiz",100,()=>[cntf(x=>x.note),5]]];
-function checkAch(){const got=[];for(const a of ACH){if(P.ach[a[0]])continue;const[c,t]=a[5]();if(c>=t){P.ach[a[0]]=Date.now();P.xpLog.push({t:Date.now(),why:"Achievement: "+a[2],xp:a[4]});got.push(a)}}if(got.length)try{announce(got)}catch(e){console.error(e)}return got}
+function checkAch(notify=true){const got=[];for(const a of ACH){if(P.ach[a[0]])continue;const[c,t]=a[5]();if(c>=t){P.ach[a[0]]=Date.now();P.xpLog.push({t:Date.now(),why:"Achievement: "+a[2],xp:a[4]});got.push(a)}}if(notify&&got.length)try{announce(got)}catch(e){console.error(e)}return got}
 // Demon registrieren (genau einmal XP je Level)
 function register(l,info){const k=lk(l),old=findDone(l),nk="n"+l.n.toLowerCase();
  if(old){Object.assign(P.done[old],info);gdrtAward(l);persist();return null}
@@ -791,14 +815,28 @@ function renderSet(){const ps=Object.values(DB.profiles);
  <h3>Training: Methode</h3><p class="note">Du trägst nur erfolgreiche Runs ein (von–bis, ohne Attempts). Ein Run erledigt automatisch alle Ziele, die vollständig in seinem Bereich liegen. Getrennte Runs werden nie zusammengerechnet. Learning Phase: kurze Abschnitte und Übergänge, immer maximal 25 %. Der Consistency Builder bleibt bis zum Abschluss aller Lernziele gesperrt und baut dann darauf auf (Läufe ab Start, Übergänge, langes Ende, Full Runs). Nahezu gleiche Ziele werden nicht erzeugt. Attempts werden erst beim Demon-Abschluss abgefragt. Consistency-Wertung (0–100): 40 % längster Run, 35 % erledigte Consistency-Ziele, 25 % Wiederholungen. Ziel-XP gibt es je Level und Bereich nur einmal.</p>
  <h3>Import aus Geometry Dash (nur lesen)</h3><p class="note">Wähle deine unveränderte CCGameManager.dat (Windows, Ordner GeometryDash in %localappdata%). Die Datei wird nur lokal im Browser gelesen, nichts wird hochgeladen oder verändert. Gelesen werden ausschließlich die IDs abgeschlossener Online-Level, alles andere (auch Zugangsdaten) wird ignoriert. Zugeordnet wird über die Level-ID im integrierten Katalog. Nicht verfügbar: Attempts, Bestprozente, Abschlussdaten. Live-Zugriff auf das laufende Spiel ist im Browser nicht möglich. Ungetestet mit einer echten Datei: Der Aufbau stammt aus meinem Wissen über das Dateiformat.</p><input type="file" id="gdF" accept=".dat"><div id="gdI"></div>
  <details><summary>So funktioniert GDRT</summary><p class="note">Deine Road verbindet steigende Schwierigkeit mit XP für die Skills deines Ziellevels. Niedrige Skilllevel erhalten mehr Trainingsgewicht. Jeder Demon vergibt seine dokumentierten GDDP-XP nur einmal. Daily-Quests nutzen höchstens Hardest-Tier ÷ 10, Weekly-Quests höchstens Hardest-Tier ÷ 5 (abgerundet, Freischaltung ab Tier 10). Learning-Ziele sind maximal 25 % lang. Der Consistency Builder verbindet längere Abschnitte und verlangt mehr Wiederholungen.</p><p class="note">Levelkatalog und Profile werden lokal im Browser gespeichert. Die integrierten Daten stammen aus deinen vier Quelldateien. Für Level ohne XP-Angaben werden keine Werte erfunden.</p></details>`}
-$("setP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const nm=($("npN").value||"").trim().slice(0,30),M=$("exM");
+$("setP").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const nm=($("npN").value||"").trim().slice(0,30),M=$("exM");
  if(b.dataset.sw){try{localStorage.setItem("gdcur",b.dataset.sw)}catch(x){}location.reload()}
  else if(b.id=="npB"){if(!nm){toast("Bitte einen Namen eingeben.");return}const id="p"+Date.now().toString(36);DB.profiles[id]=mkP(id,nm);persist();try{localStorage.setItem("gdcur",id)}catch(x){}location.reload()}
  else if(b.dataset.rn){if(!nm){toast("Neuen Namen ins Feld eingeben.");return}DB.profiles[b.dataset.rn].name=nm;persist();renderSet()}
  else if(b.dataset.del){if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Sicher?";return}backup();delete DB.profiles[b.dataset.del];try{localStorage.removeItem("gdroad_"+b.dataset.del)}catch(x){}if(!Object.keys(DB.profiles).length)DB.profiles.p1=mkP("p1","Spieler");persist();if(b.dataset.del==P.id){try{localStorage.setItem("gdcur",Object.keys(DB.profiles)[0])}catch(x){}location.reload()}else renderSet()}
  else if(b.id=="exB"){$("exT").value=JSON.stringify({format:"gd-road-planner",version:1,exported:new Date().toISOString(),profile:P,road:roadOut(),challenges:CH.slice(0,3000),manual:{v:1,m:Object.fromEntries(MS)}},null,1);$("exT").select();try{document.execCommand("copy");M.textContent="Export erstellt und kopiert (sonst Text markieren und kopieren)."}catch(x){M.textContent="Export erstellt. Bitte Text kopieren und als .json speichern."}}
  else if(b.id=="bkB"){backup();M.textContent="Backup angelegt."}
- else if(b.id=="rsB"){try{const k=JSON.parse(localStorage.getItem("gdbackup"));if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Sicher? Aktuelle Daten werden ersetzt";return}localStorage.setItem(DBK,JSON.stringify(k.db));location.reload()}catch(x){M.textContent="Kein Backup vorhanden."}}
+ else if(b.id=="rsB"){
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Sicher? Aktuelle Daten werden ersetzt";return}
+  b.disabled=true;
+  try{
+   const saved=JSON.parse(localStorage.getItem("gdbackup"))?.db;
+   if(!saved?.profiles){M.textContent="Kein Backup vorhanden.";return}
+   if(saved.connectReceipts!==undefined||DB.connectReceipts!==undefined){
+    const receipts=await import("./connect-receipts.mjs");
+    receipts.mergeLedgers(saved,DB);
+   }
+   if(locks&&!profileLock)throw Error("Profilspeicher belegt");
+   writeProfiles(saved);location.reload();
+  }catch(x){M.textContent="Backup konnte nicht wiederhergestellt werden."}
+  finally{b.disabled=false}
+ }
  else if(b.id=="hsB"){P.hist={};P.routes=[];persist();M.textContent="Routenhistorie zurückgesetzt."}
  else if(b.id=="imM"){const r=importP($("exT").value,"merge");M.textContent=r||"Zusammengeführt.";if(!r)renderProf()}
  else if(b.id=="imR"){if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Wirklich ersetzen? (Backup wird angelegt)";return}const r=importP($("exT").value,"replace");M.textContent=r||"Profil ersetzt.";b.dataset.arm="";b.textContent="Ersetzen";if(!r)renderProf()}});
@@ -884,8 +922,12 @@ function phase(pr,out){const Lt=pr.tasks.filter(t=>t.m=="learn");
 // Erfolgreichen Run eintragen: deckt automatisch alle vollständig enthaltenen Ziele ab (ein einzelner Run, keine Verkettung getrennter Runs)
 function logRun(a,b,c){const pr=PR();if(!pr||pr.paused)return{err:"Training ist pausiert."};a=Math.round(a);b=Math.round(b);c=Math.round(c||1);
  if(!(a>=0&&b<=100&&b-a>=3))return{err:"Ungültiger Bereich: 0 ≤ von < bis ≤ 100, mindestens 3 %."};if(!(c>=1&&c<=50))return{err:"Anzahl 1–50."};
- pr.runs.push({t:Date.now(),a,b,c});if(pr.runs.length>1500)pr.runs.shift();const out={xp:0,done:0,got:[],phase:null,full:a==0&&b==100};
- out.xp+=evalTasks(pr,out);phase(pr,out);out.xp+=0;out.got=checkAch();persist();return out}
+ const out=applyTrainingRun(pr,{t:Date.now(),a,b,c});out.got=checkAch();persist();return out}
+function applyTrainingRun(pr,record){
+ pr.runs.push(record);if(pr.runs.length>1500)pr.runs.shift();
+ const out={xp:0,done:0,got:[],phase:null,full:record.a===0&&record.b===100};
+ out.xp+=evalTasks(pr,out);phase(pr,out);return out;
+}
 const findProj=l=>lk(l) in TR().projects?lk(l):("n"+l.n.toLowerCase()) in TR().projects?"n"+l.n.toLowerCase():null;
 function startTraining(l){let k=findProj(l);if(!k){k=lk(l);const pr={v:2,key:k,n:l.n,d:l.d,created:Date.now(),paused:false,mode:"learn",marks:[],hard:[],tasks:[],runs:[],lpDone:0,cpDone:0};TR().projects[k]=pr;genLearn(pr)}const pj=TR().projects[k];gdrtMigrateTraining(pj);if(pj.arch){pj.arch=0;toast("Level aus dem Archiv wieder aktiviert.")}TR().cur=k;persist();goTab("train")}
 const goTab=t=>{const b=[...document.querySelectorAll("nav button")].find(x=>x.dataset.t==t);if(b)b.click()};
@@ -896,7 +938,7 @@ function sanTrain(t){const o={cur:null,projects:{},paid:{}};if(!t||typeof t!="ob
    marks:arr(p.marks).slice(0,20).map(m=>({at:n(m.at,1,99,0),label:s(m.label,40)})).filter(m=>m.at>0),
    hard:arr(p.hard).slice(0,30).map(h=>({a:n(h.a,0,100,0),b:n(h.b,0,100,0),note:s(h.note,100)})).filter(h=>h.b>h.a),
    tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,paid:x.paid?1:0,at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
-   runs:arr(p.runs).slice(-1500).filter(r=>r&&r.ok!==0&&r.ok!==false).map(r=>({t:n(r.t,0,9e15,0),a:n(r.a,0,100,0),b:n(r.b,0,100,100),c:n(r.c,1,50,1)})).filter(r=>r.b>r.a)};o.projects[s(k,60)]=pr}
+   runs:arr(p.runs).slice(-1500).filter(r=>r&&r.ok!==0&&r.ok!==false).map(r=>({t:n(r.t,0,9e15,0),a:n(r.a,0,100,0),b:n(r.b,0,100,100),c:n(r.c,1,50,1),...(/^[a-f0-9]{32}$/.test(r.connectUid)&&typeof r.practice==="boolean"&&typeof r.startPos==="boolean"?{connectUid:r.connectUid,practice:r.practice,startPos:r.startPos}:{})})).filter(r=>r.b>r.a)};o.projects[s(k,60)]=pr}
  for(const k of Object.keys(t.paid||{}).slice(0,5000))o.paid[s(k,120)]=1;o.cur=o.projects[t.cur]?t.cur:null;return o}
 // Darstellung Training
 function tline(pr){const hs=pr.hard.map(h=>`<rect x="${h.a}" y="0" width="${h.b-h.a}" height="9" fill="#ef4444aa"/>`).join(""),ok=union(pr).map(v=>`<rect x="${v[0]}" y="12" width="${v[1]-v[0]}" height="9" fill="#22d3ee99"/>`).join(""),mk=pr.marks.map(m=>`<rect x="${m.at}" y="0" width=".6" height="22" fill="#fff9"/>`).join("");
@@ -1227,11 +1269,12 @@ function goalText(q){const g=q.goal||{},n=q.name||"",x=g.cnt>1?" ("+g.cnt+"×)":
   case"chal":return"Schaffe diese Challenge"}return q.title||"Quest"}
 function qProg(q){const g=q.goal;if(!g)return{cur:0,tgt:1,pct:0,txt:""};if(g.t=="beat"||g.t=="chal"){const d=q.status=="done";return{cur:d?1:0,tgt:1,pct:d?100:0,txt:d?"geschafft":"noch offen"}}
  const pr=qProjFor(q),runs=pr?pr.runs.filter(r=>r.t>=q.created):[],cnt=g.cnt||1,sm=a=>a.reduce((s,r)=>s+(r.c||1),0);let cur=0,tgt=cnt,u="Runs";
- if(g.t=="reach")cur=sm(runs.filter(r=>r.a==0&&r.b>=g.p));
- else if(g.t=="improve")cur=sm(runs.filter(r=>r.a==0&&r.b>=g.base+g.dl));
+ const classic=r=>r.a==0&&!r.practice&&!r.startPos;
+ if(g.t=="reach")cur=sm(runs.filter(r=>classic(r)&&r.b>=g.p));
+ else if(g.t=="improve")cur=sm(runs.filter(r=>classic(r)&&r.b>=g.base+g.dl));
  else if(g.t=="range"||g.t=="again")cur=sm(runs.filter(r=>r.a<=g.a&&r.b>=g.b));
  else if(g.t=="section"){cur=sm(runs.filter(r=>r.a<=g.a&&r.b>=g.b));const t=pr&&pr.tasks.find(x=>x.id==g.tid);if(t&&t.s=="done"&&(t.at||0)>=q.created)cur=Math.max(cur,cnt)}
- else if(g.t=="runs"){tgt=g.n;cur=sm(runs.filter(r=>r.a==0))}
+ else if(g.t=="runs"){tgt=g.n;cur=sm(runs.filter(classic))}
  cur=Math.min(cur,tgt);return{cur,tgt,pct:Math.round(cur/tgt*100),txt:cur+" / "+tgt+" "+(tgt==1&&g.t!="runs"?"Run":u)}}
 // ---- Skill-Fortschritt: langsam, gedeckelt, abschaltbar (Punkte nur für Skill-Fokus-Quests) ----
 const SKN=s=>6+4*s,SKCAP=2;
@@ -1326,6 +1369,87 @@ for(const[name,group]of [['Wave','Mode'],['Ship','Mode'],['Swing','Mode'],['Timi
 ACH.push(['skillbreadth','◈','Allrounder','6 Modes oder Skillsets mit mindestens 5 XP',150,()=>[Object.values(gdrtProgress()).filter(x=>x.xp>=5).length,6]]);
 P.skillAwards=gdrtSanAwards(P.skillAwards);gdrtSyncProgress();persist();
 for(const p of projs())gdrtMigrateTraining(p);
+const connectDialog=$("connectDialog"),connectFrame=$("connectFrame");
+let connectReceipts,bookingChange=Promise.resolve();
+function connectMode(enabled){
+ bookingChange=bookingChange.catch(console.error).then(async()=>{
+  if(!locks)return "unavailable";
+  if(enabled&&connectDialog.open){
+   if(profileLock==="exclusive")return "enabled";
+   await releaseProfileLock();
+   let keepExclusive=false;
+   try{
+    if(!await holdProfileLock("exclusive",true))return "busy";
+    if(!connectDialog.open)return "disabled";
+    if(!connectProfileCurrent())return "stale";
+    keepExclusive=true;
+    return "enabled";
+   }catch(e){return "unavailable"}finally{
+    if(!keepExclusive){
+     await releaseProfileLock?.();
+     await holdProfileLock("shared");
+    }
+   }
+  }
+  if(profileLock==="exclusive"){
+   await releaseProfileLock();
+   await holdProfileLock("shared");
+  }
+  return "disabled";
+ });
+ return bookingChange;
+}
+function connectProfileCurrent(){
+ try{return localStorage.getItem(DBK)===storedProfile&&PID()===P.id}catch{return false}
+}
+window.gdrtConnect={
+ profile:()=>P.id,
+ setEnabled:(client,enabled)=>client===connectFrame.contentWindow?connectMode(enabled):Promise.resolve("unavailable"),
+ book(client,snapshot){
+  if(!connectDialog.open||client!==connectFrame.contentWindow||profileLock!=="exclusive")return {state:"disabled"};
+  if(!connectProfileCurrent())return {state:"stale"};
+  let booking;
+  try{booking=connectReceipts.prepareBookings(DB,P.id,snapshot)}catch{return {state:"ledger-error"}}
+  if(booking.state!=="prepared")return booking;
+  const {draft,bookings,full}=booking;
+  const original=P,before=totalXP(),earned=[];
+  let xp;
+  try{
+   P=draft.profiles[original.id];
+   for(const {key,record} of bookings){
+    const project=P.train.projects[key];
+    migrate(project);
+    gdrtMigrateTraining(project);
+    applyTrainingRun(project,record);
+    earned.push(...checkAch(false));
+   }
+   xp=totalXP()-before;
+   writeProfiles(draft);
+  }catch(e){console.error(e);return {state:"storage-error"}}
+  finally{P=original}
+  DB=draft;P=draft.profiles[original.id];
+  try{
+   if(earned.length)announce(earned);
+   qSweep();
+   if(!$("train").classList.contains("hid"))renderTrain();
+   if(!$("prof").classList.contains("hid"))renderProf();
+  }catch(e){console.error(e)}
+  return {state:"booked",count:bookings.length,xp,full};
+ }
+};
+$("connectOpen").onclick=async()=>{
+ if(location.protocol==="file:"){window.open("./connect-preview.html","_blank","noopener");return}
+ try{
+  connectReceipts??=await import("./connect-receipts.mjs");
+  if(connectDialog.open)return;
+  connectFrame.src="./connect-preview.html";
+  connectDialog.showModal();
+ }catch(e){console.error(e);toast("Die Live-Ansicht konnte nicht geladen werden.")}
+};
+connectDialog.addEventListener("close",()=>{
+ connectFrame.removeAttribute("src");
+ connectMode(false).catch(console.error);
+});
 Object.assign(window,{askDone,startTraining,editProfile,L});window.__ready=true;
 })().catch(e=>{document.body.insertAdjacentHTML("afterbegin","<pre style='color:#e5484d;padding:12px;white-space:pre-wrap'>Startfehler: "+String(e&&e.message||e).replace(/[<&]/g,"")+"</pre>");console.error(e)});
 </script></body></html>
