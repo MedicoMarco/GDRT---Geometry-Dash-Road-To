@@ -39,3 +39,5 @@ Die GitHub-CI prüft die Buchungsregeln und den Training-Tab in Chromium mit sim
 
 ### Cheat-Diagnostik ab Connect v0.1.6
 Die Live-Ansicht und die Run-Historie zeigen die gemeldeten Auslöser getrennt an: Eclipse-Status, GD-interne Schutz-/Replay-Signale, Scheduler sowie fehlende oder inkompatible APIs. Die kompakte Anzeige übernimmt den Grund des letzten nicht gewerteten Runs. Alte Runs ohne Detaildaten bleiben gekennzeichnet. Die Buchungsregeln wurden nicht gelockert. Die eigentliche Ursache eines Fehlalarms ist erst nach einem erneuten Laufzeittest mit der neuen Mod feststellbar.
+
+Die automatische Trainingsbuchung ist standardmäßig aktiviert, sobald eine kompatible Verbindung mit dem aktiven Profil besteht. Ein manuelles Ausschalten bleibt in diesem Browser gespeichert; die Profil-Sperre und die bestehenden Buchungsbedingungen gelten weiterhin. Die Einstellung ändert nicht die Behandlung gepufferter Runs beim erneuten Aktivieren.

@@ -87,7 +87,6 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   await ready(other);
   const frame=await open();
   await pair(frame,tokenA);
-  await frame.locator('#book').check();
   await frame.getByText('Schließe weitere GDRT-Tabs für die automatische Buchung.',{exact:true}).waitFor();
   assert.equal(project(await storage()).runs.length,0);
   await other.close();
@@ -173,7 +172,17 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   const remembered=await open();
   await remembered.getByText('Verbunden · Live',{exact:true}).waitFor();
   assert.equal(await remembered.locator('#token').inputValue(),'');
+  await page.waitForFunction(()=>document.querySelector('#connectBooking').textContent.includes('Buchung aktiv'));
+  assert.equal(await remembered.locator('#book').isChecked(),true);
+  await remembered.locator('#book').uncheck();
+  await page.waitForFunction(()=>localStorage.getItem('gdrt-connect-auto-booking')==='off');
+  await page.reload();
+  await ready(page);
+  await page.locator('nav [data-t="train"]').click();
+  await page.locator('#connectStatus').getByText('Verbunden · Live',{exact:true}).waitFor();
+  await remembered.getByText('Verbunden · Live',{exact:true}).waitFor();
   assert.equal(await remembered.locator('#book').isChecked(),false);
+  assert.match(await page.locator('#connectBooking').textContent(),/Buchung aus/);
   offline=true;
   await remembered.getByText('Keine Verbindung · erneuter Versuch',{exact:false}).waitFor();
   offline=false;

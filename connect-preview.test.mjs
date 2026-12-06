@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decodeSnapshot,decodeReasons,integrityReport} from './connect-preview.mjs';
+import {decodeSnapshot,decodeReasons,integrityReport,readBookingPreference,writeBookingPreference,bookingPreferenceKey} from './connect-preview.mjs';
 const base={version:1,active:true,levelId:123,percent:37.5,practice:true,startPos:true,runs:[{levelId:123,from:20,to:37.5,end:'death',integrity:'clean'}]};
 test('accept valid snapshot but never award integrity',()=>{const v=decodeSnapshot(base);assert.equal(v.percent,37.5);assert.equal(v.integrity,'unknown');assert.equal(v.runs[0].integrity,'unknown');});
 test('reject invalid version, progress, and runs',()=>{for(const bad of [{version:99},{percent:Infinity},{percent:-1},{levelId:'123'},{runs:[{levelId:123,from:80,to:20,end:'death'}]},{runs:Array(101).fill(base.runs[0])}])assert.throws(()=>decodeSnapshot({...base,...bad}));});
@@ -46,4 +46,16 @@ test('v0.1.6 diagnoses all reported causes without changing booking eligibility'
  assert.equal(decodeReasons(2047).length,11);
  assert.match(integrityReport('assisted',null),/Keine Detaildiagnose/);
  assert.match(integrityReport('unknown',decodeReasons(128)),/Eclipse nicht geladen/);
+});
+
+test('booking defaults to on and explicit off survives reload',()=>{
+ const values=new Map();
+ const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+ assert.equal(readBookingPreference(storage),true);
+ assert.equal(writeBookingPreference(storage,false),true);
+ assert.equal(values.get(bookingPreferenceKey),'off');
+ assert.equal(readBookingPreference(storage),false);
+ assert.equal(writeBookingPreference(storage,true),true);
+ assert.equal(readBookingPreference(storage),true);
+ assert.equal(writeBookingPreference({setItem(){throw Error('quota')}},false),false);
 });

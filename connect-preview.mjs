@@ -18,6 +18,13 @@ export function integrityReport(status,reasons){
   if(status!=='clear')return summary+' · Kein konkreter Auslöser übermittelt';
   return summary;
 }
+export const bookingPreferenceKey='gdrt-connect-auto-booking';
+export function readBookingPreference(storage){
+  try{return storage.getItem(bookingPreferenceKey)!=='off';}catch{return true;}
+}
+export function writeBookingPreference(storage,enabled){
+  try{storage.setItem(bookingPreferenceKey,enabled?'on':'off');return true;}catch{return false;}
+}
 export function decodeSnapshot(value) {
   const pct = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100;
   const id = n => Number.isSafeInteger(n) && n >= 0;
@@ -52,6 +59,8 @@ export function decodeSnapshot(value) {
 if (typeof document !== 'undefined') {
   const el = id => document.getElementById(id);
   let generation = 0, controller = null, timer = null, latest = null, booking=false,bookingPending=false;
+  let wantedBooking=readBookingPreference(localStorage);
+  let autoAttempted=false;
   let host=null;
   try {if(window.parent!==window)host=window.parent.gdrtConnect;}catch{}
   let profiles = {}, owners = {}, ledgerError=false;
@@ -121,13 +130,13 @@ if (typeof document !== 'undefined') {
   function stopBooking(){
     booking=false;
     bookingPending=false;
+    autoAttempted=false;
     el('book').checked=false;
     el('book').disabled=true;
     if(host)host.setEnabled(window,false).catch(console.error);
   }
-  el('book').onchange=async()=>{
+  async function changeBooking(requested){
     const current=generation;
-    const requested=el('book').checked;
     bookingPending=true;
     el('book').disabled=true;
     try {
@@ -148,6 +157,13 @@ if (typeof document !== 'undefined') {
     } finally {
       if(current===generation){bookingPending=false;el('book').disabled=false;}
     }
+  }
+  el('book').onchange=async()=>{
+    wantedBooking=el('book').checked;
+    const saved=writeBookingPreference(localStorage,wantedBooking);
+    autoAttempted=true;
+    await changeBooking(wantedBooking);
+    if(!saved)el('bookState').textContent+=' Einstellung konnte nicht gespeichert werden.';
   };
   el('disconnect').onclick = () => {stop();stopBooking();latest=null;updateConnection('Getrennt');el('token').value='';};
   el('forget').onclick=async()=>{
@@ -203,7 +219,14 @@ if (typeof document !== 'undefined') {
             if(current===generation)el('pairingState').textContent='Dieser Browser konnte die Kopplung nicht speichern.';
           });
         }
-        if(host&&snapshot.version===3&&!booking&&!bookingPending)el('book').disabled=false;
+        if(host&&snapshot.version===3&&!booking&&!bookingPending){
+          if(!autoAttempted&&wantedBooking){
+            autoAttempted=true;
+            await changeBooking(true);
+            if(current!==generation)return;
+          }
+          if(!bookingPending)el('book').disabled=false;
+        }
         if(booking){
           const result=host.book(window,snapshot);
           if(result.state==='booked'){
@@ -213,7 +236,7 @@ if (typeof document !== 'undefined') {
           else if(result.state==='storage-error')el('bookState').textContent='Buchung fehlgeschlagen. Beim nächsten Abruf wird sie erneut versucht.';
           else if(result.state==='ledger-error')el('bookState').textContent='Buchungsnachweis ungültig. Buchung gesperrt.';
           else if(result.state==='stale'){
-            stopBooking();el('bookState').textContent='Die Profildaten wurden extern geändert. Lade GDRT erneut.';
+            stopBooking();autoAttempted=true;el('bookState').textContent='Die Profildaten wurden extern geändert. Lade GDRT erneut.';
           }
         }
         connectionStatus='Verbunden · Live';display(snapshot);delay=500;
