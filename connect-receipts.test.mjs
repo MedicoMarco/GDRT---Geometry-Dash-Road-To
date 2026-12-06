@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mergeLedgers, prepareBookings, readLedger, attemptsFor, deathHeatmap, readAttempts, heatmapHtml, hotspotGoals, adjustTrainingGoals} from './connect-receipts.mjs';
+import {mergeLedgers, prepareBookings, readLedger, attemptsFor, deathHeatmap, readAttempts, heatmapHtml, hotspotGoals, trainingHotspots, adjustTrainingGoals} from './connect-receipts.mjs';
 
 const run={uid:'0123456789abcdef0123456789abcdef',levelId:123,timestamp:1796550000,
   from:20,to:80,practice:true,startPos:true,end:'death',reportedIntegrity:'clear',eligible:true};
@@ -8,6 +8,29 @@ const second={...run,uid:'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'};
 const profile=id=>({id,xpLog:[],train:{projects:{g123:{key:'g123',created:1796549000000,runs:[]}}}});
 const db={v:2,profiles:{p1:profile('p1'),p2:profile('p2')}};
 const snapshot=(runs,overrides)=>({version:3,historySaved:true,runs,...overrides});
+
+test('learning plan uses only supported hotspots for the same profile and level',()=>{
+  const entries={};
+  function add(count,props){
+    for(let i=0;i<count;i++){
+      const uid=Object.keys(entries).length.toString(16).padStart(32,'0');
+      entries[uid]={profileId:'p1',levelId:123,timestamp:run.timestamp,from:0,to:61,
+        end:'death',practice:false,startPos:false,...props};
+    }
+  }
+  add(8,{});
+  add(8,{from:55,startPos:true});
+  add(8,{from:30,to:36,startPos:true});
+  add(8,{to:11,practice:true});
+  add(8,{to:16,profileId:'p2'});
+  add(8,{to:22,levelId:124});
+  add(7,{from:76,to:81,startPos:true});
+  const evidence={connectAttempts:{v:1,entries}};
+  assert.deepEqual(trainingHotspots(evidence,'p1',123).map(g=>[g.from,g.to,g.mode]),[
+    [30,45,'startpos'],[55,70,'normal']
+  ]);
+  assert.deepEqual(trainingHotspots(evidence,'unrelated',123),[]);
+});
 
 test('stage a whole batch with one receipt per unique valid run',()=>{
   const result=prepareBookings(db,'p1',snapshot([run,run,second]));
@@ -66,7 +89,9 @@ test('short and zero-distance verified deaths are evidence only, not XP bookings
   assert.equal(Object.keys(readLedger(result.draft)).length,0);
   assert.equal(prepareBookings(result.draft,'p1',snapshot([short,zero])).state,'unchanged');
   assert.equal(prepareBookings(result.draft,'p2',snapshot([short,zero])).state,'unchanged');
-  assert.deepEqual(result.draft.profiles,db.profiles);
+  assert.deepEqual(result.draft.profiles.p1.train,db.profiles.p1.train);
+  assert.deepEqual(result.draft.profiles.p1.xpLog,db.profiles.p1.xpLog);
+  assert.equal(result.draft.profiles.p1.connectRecords.g123.normal.progress.to,.25);
 });
 test('heatmap counts only observed bins and separates startpos',()=>{
   const a={...run,practice:false,startPos:false,from:0,to:5};
@@ -157,6 +182,19 @@ test('consistent recent passes can reduce a six-repetition goal to five without 
  assert.equal(p.tasks[0].n,5);
  assert.equal(p.tasks[0].s,'open');
 });
+test('a previously raised learning goal can recover once without changing its reward key',()=>{
+ const p=adaptiveProject({n:2,autoBase:1,autoReason:'hard'});
+ p.runs.push({a:0,b:20,c:1});
+ const attempts=Array.from({length:12},(_,i)=>adaptativeRecovery(i));
+ assert.equal(adjustTrainingGoals(p,attempts.slice(0,8)),0);
+ assert.equal(adjustTrainingGoals(p,attempts),1);
+ assert.deepEqual([p.tasks[0].n,p.tasks[0].autoBase,p.tasks[0].autoReason],[1,1,'strong']);
+ assert.equal(adjustTrainingGoals(p,adaptiveAttempts()),0);
+});
+function adaptativeRecovery(i){
+ const initial=adaptiveAttempts({to:30})[0];
+ return {...initial,uid:(i+100).toString(16).padStart(32,'0'),timestamp:initial.timestamp+i};
+}
 test('observed levels returned only for new durable evidence',()=>{
  const result=prepareBookings(db,'p1',snapshot([run]));
  assert.deepEqual(result.affectedLevels,[123]);

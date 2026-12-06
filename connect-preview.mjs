@@ -1,5 +1,6 @@
 import {planSnapshot} from './connect-training.mjs';
 import {readLedger} from './connect-receipts.mjs';
+import {decodeModeTrace,validActiveMs} from './training-performance.mjs';
 import {forgetPairing,loadPairing,savePairing,validPairingCode} from './connect-pairing.mjs';
 // Versions 1 and 2 provide diagnostics. Eligibility starts with version 3.
 const reasonLabels=['Eclipse: aktiver Cheat','Eclipse: Versuch als Cheat markiert',
@@ -51,7 +52,10 @@ export function decodeSnapshot(value) {
     return {uid:durable?r.uid:null,timestamp:durable?r.timestamp:null,
       practice:durable?r.practice:null,startPos:durable?r.startPos:null,
       levelId:r.levelId,from:r.from,to:r.to,end:r.end,reportedIntegrity:integrity,integrityReasons:decodeReasons(r.integrityReasons),integrity:'unknown',
-      eligible:value.version===3&&r.eligible&&value.historySaved};
+      eligible:value.version===3&&r.eligible&&value.historySaved,
+      ...(value.version===3&&r.eligible&&value.historySaved&&validActiveMs(r.activeMs)?{activeMs:r.activeMs}:{}),
+      ...(value.version===3&&r.eligible&&value.historySaved&&r.modeTrace?
+        {modeTrace:decodeModeTrace(r.modeTrace,r.from,r.to)}:{})};
   });
   return {version:value.version,persistentPairing:value.version===3&&value.persistentPairing===true,historySaved:durable?value.historySaved:null,active:value.active,levelId:value.levelId,percent:value.percent,
     practice:value.practice,startPos:value.startPos,runs,reportedIntegrity:reported(value.integrity),integrityReasons:decodeReasons(value.integrityReasons),integrity:'unknown'};
@@ -231,7 +235,7 @@ if (typeof document !== 'undefined') {
           const result=host.book(window,snapshot);
           if(result.state==='booked'){
             refreshProfiles();
-            el('bookState').textContent=result.count+' Run(s) gebucht · +'+result.xp+' XP'+(result.attemptsAdded?' · '+result.attemptsAdded+' Attempts erfasst':'')+(result.full?' · Buchungsnachweis voll':'')+(result.attemptsFull?' · Attempt-Historie voll':'');
+            el('bookState').textContent=result.count+' Run(s) gebucht · +'+result.xp+' XP'+(result.completed?' · '+result.completed+' Levelabschluss/Levelabschlüsse':'')+(result.attemptsAdded?' · '+result.attemptsAdded+' Attempts erfasst':'')+(result.full?' · Buchungsnachweis voll':'')+(result.attemptsFull?' · Attempt-Historie voll':'');
           }else if(result.attemptsFull)el('bookState').textContent='Attempt-Historie voll; Trainingsbuchung bleibt aktiv.';
           else if(result.state==='ledger-full')el('bookState').textContent='Buchungsnachweis voll.';
           else if(result.state==='storage-error')el('bookState').textContent='Buchung fehlgeschlagen. Beim nächsten Abruf wird sie erneut versucht.';

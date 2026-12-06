@@ -13,11 +13,23 @@ Die Website liegt vollständig in `dist/index.html` und funktioniert auch als lo
 
 ## Progression und Training
 
+Das Dashboard ist die Startseite. Es zeigt Profilstufe, geschaffte Demons, Skill-XP, das aktuelle Training, den nächsten Road-Schritt und den Connect-Status. Der Trainingsverlauf nutzt beobachtete Bestwerte ab 0 % pro Tag. Jeder Datenpunkt lässt sich per Tastatur oder Zeiger auswählen. Auf kleinen Bildschirmen sind Quests, Profil, Demons und Einstellungen über **Mehr** erreichbar.
+
 Jeder erstmalige Levelabschluss vergibt die dokumentierten Skill-XP einmal. Der Aufstieg von Skilllevel n kostet 5 × n XP. Entfernen und erneutes Eintragen eines Abschlusses erzeugt keine weiteren XP. Road und Quests berücksichtigen die daraus entstehenden Skilllevel. Der Vergleichsgraph zeigt gesammelte XP, keine geschätzte Fähigkeit.
 
 Quests schalten sich ab einem eingetragenen Hardest mit GDDL-Tier 10 frei. Daily-Tier = floor(Hardest-Tier / 10), Weekly-Tier = floor(Hardest-Tier / 5). Bei fehlenden Kandidaten wird niemals ein schwierigeres Level eingesetzt. Zusatzbedingungen erscheinen zufällig bei einem Teil der Quests.
 
-Learning: Ziele maximal 25 %, standardmäßig 20 %-Abschnitte. Consistency: zehn Ziele über 40–100 %, jeweils fünf bis sechs Erfolge. Startpos-Kopien sind direkt im Trainer und über Quests verfügbar, sofern die Quelle eine gültige ID enthält.
+Die Learning Phase plant Runs über 10–25 %. Manuelle Marker, schwierige Passagen, von Connect beobachtete Gamemode-Wechsel und ausreichend belegte Schwachstellen beeinflussen die Abschnittsgrenzen. Ein als „Drop“ beschrifteter Marker bekommt einen Lernrun mit längerem Anlauf. Bei bekannter Leveldauer fließt diese in die Wahl der Abschnittslänge ein. Ohne Positionsdaten verwendet der Plan Prozentabschnitte. Musik-Drops werden manuell markiert.
+
+Für bestehende Projekte gibt es in der Abschnittsanalyse eine Vorschau und **Lernplan übernehmen**. Eigene, erledigte und bereits begonnene Ziele bleiben erhalten. Vergleichbare Normal- und Startpos-Fehlversuche werden getrennt ausgewertet. Der Consistency Builder hat zehn Ziele über 40–100 % mit je fünf bis sechs Erfolgen. Startpos-Kopien sind direkt im Trainer und über Quests verfügbar, sofern die Quelle eine gültige ID enthält.
+
+Der **Smart Training Coach** empfiehlt ein offenes Ziel der aktuellen Phase und priorisiert auswertbare Schwachstellen. Im **Performance Center** gibt es Level-, Modus- und Zeitraumfilter, einen Vergleich der zuletzt beobachteten Sessions an unterschiedlichen Tagen, getrennte Normal- und Startpos-Rekorde und persönliche Gamemode-Statistiken. Die Gamemode-Auswertung braucht neue Versuche mit Connect v0.1.8 sowie für eine Quote ausreichend Beobachtungen auf zwei verschiedenen Levels. Aus Practice-Versuchen werden keine zusammenhängenden Rekorde berechnet.
+
+Bei ausreichend vielen erfolgreichen Versuchen kann die Website die Wiederholungszahl eines offenen automatischen Ziels senken. Für belegte Schwachstellen lassen sich optionale Zusatzruns übernehmen, die eine Phase nicht blockieren. Unter **Training → Abschnittsanalyse** zeigt **Abschlussbereitschaft** die beobachtete Sicherheit pro Abschnitt, Übergang und Schluss. Der Index nutzt vergleichbare Connect-Versuche und zeigt Datenlücken.
+
+Die **automatische Session-Auswertung** zeigt beobachtete Attempts, neue Bestmarken, erreichte Ziele, die besten Runs und Veränderungen zur vorherigen Session. Connect v0.1.9 misst aktive Spielzeit in gewerteten Versuchen. Ältere oder nur teilweise gemessene Sessions zeigen die verfügbare Abdeckung.
+
+Connect kann gültige 0–100-%-Abschlüsse katalogisierter Online-Level auch ohne aktives Trainingsprojekt übernehmen. Das Performance Center enthält den Schalter für die automatische Übernahme und die Sperre für das aktuelle Hardest. Die automatische Einstufung vergleicht belegte Demonlist-Ränge oder GDDL-Tiers. **Verbleibende Road anpassen** nutzt Fortschritt und vorhandene Skillmessungen und behält bisherige Abschlüsse, angeheftete Level, Ausschlüsse und das Ziellevel.
 
 ## Speicherung
 

@@ -37,4 +37,4 @@ Scope: website (not the native GDRT interface). GDRT Connect is an upstream data
 
 ## Current known blockers
 
-The existing website stores selected training runs, not a complete attempt ledger. connect-training.mjs filters short runs from training credit; historical records lack explicit death outcomes and full timing/mode metadata. The current catalog and manually supplied markers cannot establish real musical drops or per-position gamemodes. Complete accuracy requires a suitable upstream Connect/level-data contract; no fabricated data or relaxed integrity rules.
+The website stores bounded verified Connect attempts separately from successful training runs. Connect v0.1.8 added position-resolved mode samples. Connect v0.1.9 adds measured active time for eligible attempts. Older records lack these fields and full attempt coverage. Exact portal locations and musical drop events still need suitable source data.

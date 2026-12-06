@@ -1,5 +1,7 @@
 // Prepare a draft that the profile editor can apply and commit in one write.
 import {planRun} from './connect-training.mjs';
+import {decodeModeTrace,isFullClear,mergeRecords,updateRecords,validActiveMs} from './training-performance.mjs';
+export * as performance from './training-performance.mjs';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const uidOK=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s);
 export const ledgerLimit=100000;
@@ -21,22 +23,32 @@ export function readAttempts(db){
   if(pairs.length>attemptLimit)throw Error('Attempt-Historie zu groß');
   for(const [id,r] of pairs){
     if(!uidOK(id)||!validAttempt(r))throw Error('Ungültiger Attempt');
-    entries[id]={profileId:r.profileId,levelId:r.levelId,timestamp:r.timestamp,from:r.from,to:r.to,end:r.end,practice:r.practice,startPos:r.startPos};
+    entries[id]=attemptEvidence(r,r.profileId);
+    if(Array.isArray(r.goals)){
+      const goals=r.goals.slice(0,300).filter(g=>g&&pct(g.a)&&pct(g.b)&&g.b>g.a&&['learn','cons'].includes(g.mode));
+      if(goals.length)entries[id].goals=goals.map(({a,b,mode})=>({a,b,mode}));
+    }
   }
   return entries;
 }
 export function attemptsFor(db,profileId,levelId){
-  return Object.entries(readAttempts(db)).filter(([,r])=>r.profileId===profileId&&r.levelId===levelId)
+  return Object.entries(readAttempts(db)).filter(([,r])=>r.profileId===profileId&&(levelId==null||r.levelId===levelId))
     .map(([uid,r])=>({uid,...r})).sort((a,b)=>a.timestamp-b.timestamp||a.uid.localeCompare(b.uid));
 }
 function observeAttempt(run,p,owners,entries){
   if(!run||!uidOK(run.uid)||run.eligible!==true||run.reportedIntegrity!=='clear')return null;
-  const r={profileId:p.id,levelId:run.levelId,timestamp:run.timestamp,from:run.from,to:run.to,end:run.end,practice:run.practice,startPos:run.startPos};
+  const r=attemptEvidence(run,p.id);
   if(!validAttempt(r)||own(entries,run.uid)||(own(owners,run.uid)&&owners[run.uid]!==p.id))return null;
   const key='g'+r.levelId,projects=p.train?.projects||{};
   const project=own(projects,key)?projects[key]:null;
   if(!project||project.key!==key||project.paused||project.arch||!Number.isFinite(project.created)||project.created<=0||r.timestamp*1000<project.created)return null;
   return r;
+}
+function attemptEvidence(run,profileId){
+  const {levelId,timestamp,from,to,end,practice,startPos}=run;
+  const modeTrace=!practice&&decodeModeTrace(run.modeTrace,from,to);
+  return {profileId,levelId,timestamp,from,to,end,practice,startPos,
+    ...(modeTrace?{modeTrace}:{}),...(validActiveMs(run.activeMs)?{activeMs:run.activeMs}:{})};
 }
 // Practice checkpoint jumps are not guaranteed contiguous; exclude from these metrics.
 export function deathHeatmap(attempts,step=5,{mode='normal',minSamples=5}={}){
@@ -68,6 +80,10 @@ export function readLedger(db){
   return owners;
 }
 export function mergeLedgers(backup,current){
+  for(const [id,p] of Object.entries(backup.profiles||{})){
+    const latest=current.profiles?.[id]?.connectRecords;
+    if(p.connectRecords||latest)p.connectRecords=mergeRecords(p.connectRecords,latest);
+  }
   if(backup.connectReceipts===undefined&&current.connectReceipts===undefined&&backup.connectAttempts===undefined&&current.connectAttempts===undefined)return;
   const owners={...readLedger(backup),...readLedger(current)};
   if(Object.keys(owners).length>ledgerLimit)throw Error('Buchungsnachweis zu groß');
@@ -89,53 +105,90 @@ export function adjustTrainingGoals(project,attempts,paid={}){
     seen.add(r.uid);return true;
   }).sort((a,b)=>b.timestamp-a.timestamp||a.uid.localeCompare(b.uid));
   for(const t of project.tasks){
-    if(t.s!=='open'||t.custom||t.paid||t.autoReason||!Number.isInteger(t.autoBase)||t.n!==t.autoBase||!Number.isInteger(t.a)||!Number.isInteger(t.b)||t.a<0||t.b>100||t.b<=t.a)continue;
-    if(t.m==='learn'?(project.lpDone||t.n!==1||t.b-t.a>25):(t.m!=='cons'||!project.lpDone||project.cpDone||![5,6].includes(t.n)))continue;
+    if(t.s!=='open'||t.custom||t.optional||t.paid||t.autoReason==='strong'||!Number.isInteger(t.autoBase)||
+      t.n!==t.autoBase+(t.autoReason==='hard'?1:0)||!Number.isInteger(t.a)||!Number.isInteger(t.b)||t.a<0||t.b>100||t.b<=t.a)continue;
+    if(t.m==='learn'?(project.lpDone||![1,2].includes(t.n)||t.b-t.a>25):(t.m!=='cons'||!project.lpDone||project.cpDone||![5,6].includes(t.n)))continue;
     const key=n=>project.key+'|'+t.m+'|'+t.a+'-'+t.b+'|'+n;
-    if(paid[key(t.n)])continue;
+    if(paid[key(t.n)]||paid[key(t.autoBase)])continue;
     const credit=project.runs.reduce((n,r)=>n+(r.a<=t.a&&r.b>=t.b?Math.max(0,Number(r.c)||0):0),0);
     // Compare modes separately; use only attempts starting at/before the target.
     const windows=[false,true].map(mode=>recent.filter(r=>r.startPos===mode&&r.from<=t.a&&r.to>=t.a).slice(0,20)).filter(w=>w.length>=8).map(w=>({n:w.length,passes:w.filter(r=>r.to>=t.b&&(t.b!==100||r.end==='complete')).length}));
     if(!windows.length)continue;
     const hard=windows.some(w=>w.n-w.passes>=6&&w.passes/w.n<=.25);
-    const strong=windows.every(w=>w.passes/w.n>=.75);
+    const recovering=t.autoReason==='hard'||t.m==='learn';
+    const minSuccessRate=recovering ? 0.83 : 0.75;
+    const strong=windows.every(w=>w.passes/w.n>=minSuccessRate)&&
+      (!recovering||windows.some(w=>w.n>=12&&w.passes>=10));
     let next=t.n,reason='';
-    if(hard&&credit===0&&t.n< (t.m==='learn'?2:6)){next++;reason='hard';}
-    else if(!hard&&strong&&t.m==='cons'&&t.n===6&&credit<5){next--;reason='strong';}
+    if(hard&&!t.autoReason&&credit===0&&t.n<(t.m==='learn'?2:6)){next++;reason='hard';}
+    else if(!hard&&strong&&t.n===(t.m==='learn'?2:6)){next--;reason='strong';}
     if(next===t.n||paid[key(next)])continue;
     t.n=next;t.autoReason=reason;changed++;
   }
   return changed;
 }
 
-export function prepareBookings(db,profileId,snapshot){
+export function prepareBookings(db,profileId,snapshot,{acceptCompletion=()=>false}={}){
   if(snapshot?.version!==3||snapshot.historySaved!==true)return {state:'diagnostic'};
   const owners=readLedger(db);
   const p=own(db?.profiles,profileId)?db.profiles[profileId]:null;
   if(!p||p.id!==profileId)return {state:'no-profile'};
-  const capacity=ledgerLimit-Object.keys(owners).length;
-  const bookings=[],affectedLevels=new Set();
+  let receiptSlots=ledgerLimit-Object.keys(owners).length;
+  const bookings=[],completions=[],affectedLevels=new Set(),recordAttempts=[],latestAttempts=new Map();
   const entries=readAttempts(db);
   let remaining=attemptLimit-Object.keys(entries).length,attemptsAdded=0,attemptsFull=false;
   let full=false;
   for(const run of snapshot.runs){
     if(own(entries,run?.uid)&&entries[run.uid].profileId!==profileId)continue;
-    const observed=observeAttempt(run,p,owners,entries);
-    if(observed){if(remaining>0){entries[run.uid]=observed;remaining--;attemptsAdded++;affectedLevels.add(observed.levelId);}else attemptsFull=true;}
+    const completion=run&&validAttempt({...run,profileId})&&uidOK(run.uid)&&run.reportedIntegrity==='clear'&&run.eligible===true&&
+      isFullClear(run)&&(!p.created||run.timestamp*1000>=p.created)&&!own(owners,run.uid)&&acceptCompletion(run.levelId);
     const decision=planRun(run,p,p.train?.projects||{},owners);
-    if(decision.state!=='eligible')continue;
-    if(bookings.length>=capacity){full=true;continue;}
+    const canReserve=receiptSlots>0;
+    const observed=observeAttempt(run,p,owners,entries)||
+      (completion&&canReserve&&!own(entries,run.uid)?attemptEvidence(run,profileId):null);
+    if(observed){
+      recordAttempts.push(observed);
+      if(remaining>0){
+        entries[run.uid]=observed;remaining--;attemptsAdded++;affectedLevels.add(observed.levelId);
+        const latest=latestAttempts.get(observed.levelId);
+        if(!latest||observed.timestamp>=latest.timestamp)latestAttempts.set(observed.levelId,{uid:run.uid,timestamp:observed.timestamp});
+      }
+      else attemptsFull=true;
+    }
+    if(!completion&&decision.state!=='eligible')continue;
+    if(!canReserve){full=true;continue;}
     owners[run.uid]=profileId;
+    receiptSlots--;
+    if(completion){
+      completions.push({levelId:run.levelId,timestamp:run.timestamp});
+      recordAttempts.push(run);
+    }
+    if(decision.state!=='eligible')continue;
     bookings.push({key:decision.key,record:{
       t:run.timestamp*1000,a:decision.from,b:decision.to,c:1,
       connectUid:run.uid,practice:run.practice,startPos:run.startPos
     }});
   }
-  if(!bookings.length&&!attemptsAdded)return {state:full?'ledger-full':'unchanged',attemptsFull};
+  let records;
+  if(recordAttempts.some(r=>!r.practice)){
+    const profile={connectRecords:mergeRecords(p.connectRecords)};
+    if(!p.connectRecords)for(const r of Object.values(entries))if(r.profileId===profileId)updateRecords(profile,r);
+    for(const r of recordAttempts)updateRecords(profile,r);
+    if(JSON.stringify(profile.connectRecords)!==JSON.stringify(p.connectRecords))records=profile.connectRecords;
+  }
+  if(!bookings.length&&!attemptsAdded&&!completions.length&&!records)return {state:full?'ledger-full':'unchanged',attemptsFull};
   const draft=structuredClone(db);
   draft.connectReceipts={v:1,owners:{...owners}};
   if(attemptsAdded)draft.connectAttempts={v:1,entries:{...entries}};
-  return {state:'prepared',draft,bookings,full,attemptsAdded,attemptsFull,affectedLevels:[...affectedLevels]};
+  if(records)draft.profiles[profileId].connectRecords=records;
+  bookings.sort((a,b)=>a.record.t-b.record.t);
+  return {state:'prepared',draft,bookings,completions,full,attemptsAdded,attemptsFull,affectedLevels:[...affectedLevels],latestAttempts};
+}
+
+export function attachSessionGoals(draft,uid,goals){
+  if(!goals.length||!uidOK(uid))return;
+  const attempt=draft.connectAttempts?.entries?.[uid];
+  if(attempt)attempt.goals=[...(attempt.goals||[]),...goals].slice(0,300);
 }
 
 export function hotspotGoals(bins) {
@@ -154,6 +207,20 @@ export function hotspotGoals(bins) {
     if(goals.length===2)break;
   }
   return goals;
+}
+
+export function trainingHotspots(db,profileId,levelId){
+  const attempts=attemptsFor(db,profileId,levelId);
+  const candidates=['normal','startpos'].flatMap(mode=>
+    hotspotGoals(deathHeatmap(attempts,5,{mode})).map(goal=>({...goal,mode}))
+  ).sort((a,b)=>b.score-a.score||b.reached-a.reached||a.hotspotFrom-b.hotspotFrom);
+  const selected=[];
+  for(const candidate of candidates){
+    if(selected.some(goal=>candidate.from<goal.to&&candidate.to>goal.from))continue;
+    selected.push(candidate);
+    if(selected.length===2)break;
+  }
+  return selected;
 }
 
 export function heatmapHtml(db,profileId,levelId){
