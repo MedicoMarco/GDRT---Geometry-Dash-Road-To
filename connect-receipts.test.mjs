@@ -14,7 +14,7 @@ test('stage a whole batch with one receipt per unique valid run',()=>{
   assert.equal(result.state,'prepared');
   assert.deepEqual(result.bookings.map(b=>b.record.connectUid),[run.uid,second.uid]);
   assert.deepEqual(result.bookings[0],{key:'g123',record:{
-    t:1796550000000,a:20,b:80,c:1,connectUid:run.uid,practice:true,startPos:true
+    t:1796550000000,a:20,b:80,c:1,connectUid:run.uid,practice:true,startPos:true,end:"death",rawFrom:20,rawTo:80
   }});
   assert.equal(readLedger(result.draft)[run.uid],'p1');
   assert.equal(db.connectReceipts,undefined);

@@ -37,7 +37,7 @@ export function prepareBookings(db,profileId,snapshot){
     owners[run.uid]=profileId;
     bookings.push({key:decision.key,record:{
       t:run.timestamp*1000,a:decision.from,b:decision.to,c:1,
-      connectUid:run.uid,practice:run.practice,startPos:run.startPos
+      connectUid:run.uid,practice:run.practice,startPos:run.startPos,end:run.end,rawFrom:run.from,rawTo:run.to
     }});
   }
   if(!bookings.length)return {state:full?'ledger-full':'unchanged'};
