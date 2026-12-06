@@ -8,6 +8,8 @@ export function planRun(run, profile, projects, owners) {
       !Number.isFinite(run.from)||!Number.isFinite(run.to)||run.from<0||run.to>100||run.from>run.to ||
       typeof run.practice!=='boolean'||typeof run.startPos!=='boolean') return {state:'invalid'};
   if(own(owners,run.uid))return {state:owners[run.uid]===profile.id?'duplicate':'other-profile'};
+  // The built-in GD level IDs can collide with GDRT's catalog aliases.
+  if(run.levelId<=22)return {state:'official-level'};
   const key='g'+run.levelId, project=own(projects,key)?projects[key]:null;
   if(!project || project.key!==key)return {state:'untracked'};
   if(project.paused||project.arch)return {state:'paused'};

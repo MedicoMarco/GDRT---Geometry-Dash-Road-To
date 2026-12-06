@@ -38,7 +38,7 @@ if (typeof document !== 'undefined') {
   let host=null;
   try {if(window.parent!==window)host=window.parent.gdrtConnect;}catch{}
   let profiles = {}, owners = {}, ledgerError=false;
-  const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits gebucht','other-profile':'Anderes Profil','untracked':'Kein passendes Training','paused':'Training pausiert/archiviert','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','eligible':'Buchbar','awaiting-verification':'Nur Diagnose','ledger-error':'Buchungsnachweis ungültig'};
+  const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits gebucht','other-profile':'Anderes Profil','official-level':'Eingebautes Level · nur Live-Anzeige','untracked':'Kein passendes Training','paused':'Training pausiert/archiviert','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','eligible':'Buchbar','awaiting-verification':'Nur Diagnose','ledger-error':'Buchungsnachweis ungültig'};
   function readProfiles(){
     try {
       const db=JSON.parse(localStorage.getItem('gdprofiles')||'null');
