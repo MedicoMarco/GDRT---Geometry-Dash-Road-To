@@ -319,8 +319,8 @@ function AC(root,ph,cb){root.innerHTML=`<input placeholder="${ph}" autocomplete=
 function stat(){ $("st").textContent=`${L.length.toLocaleString("de-DE")} Level · ${CATALOG_META.gddp} mit GDDP-Tags · ${CATALOG_META.xp} mit Original-XP · ${CATALOG_META.startpos} Startpos-Kopien`; }
 function drawSel(){stat();for(const[k,id]of[["a","selA"],["b","selB"]]){const l=L[S[k]];$(id).innerHTML=l?`${cover(l)}<div><b>${esc(l.n)}</b><br>${badge(l)}</div>`:`<span class="note">Noch nichts gewählt</span>`}
  for(const[k,id]of[["wish","chW"],["ex","chX"]])$(id).innerHTML=S[k].map(i=>`<span class="chip">${esc(L[i].n)}<button data-k="${k}" data-i="${i}" aria-label="Entfernen">×</button></span>`).join("")}
-AC($("acA"),"Level suchen …",i=>{S.a=i;drawSel();save()});
-AC($("acB"),"Level suchen …",i=>{S.b=i;drawSel();save()});
+AC($("acA"),"Level suchen …",i=>{S.a=i;S.route=null;drawSel();save();render()});
+AC($("acB"),"Level suchen …",i=>{S.b=i;S.route=null;drawSel();save();render()});
 AC($("acW"),"Wunschlevel hinzufügen …",i=>{if(!S.wish.includes(i))S.wish.push(i);S.ex=S.ex.filter(x=>x!=i);drawSel();save()});
 AC($("acX"),"Level ausschließen …",i=>{if(!S.ex.includes(i))S.ex.push(i);S.wish=S.wish.filter(x=>x!=i);drawSel();save()});
 document.addEventListener("click",e=>{const b=e.target.closest(".chip button");if(b){S[b.dataset.k]=S[b.dataset.k].filter(x=>x!=b.dataset.i);drawSel();save()}});
@@ -356,7 +356,7 @@ function lvlCard(l,i,kind,prev,cov,r){
  const done=isDone(l),target=L[S.b],focus=target?gdrtTargets(target).filter(n=>(gdrtSkillXP(l)[n]||0)>0).sort((a,b)=>gdrtWeakness(b)-gdrtWeakness(a)):[],ex=kind==='start'?'Dein Ausgangspunkt. Trage deinen Abschluss im Profil ein, damit seine XP und die Quest-Freischaltung zählen.':kind==='end'?'Dein Ziel. Seine GDDP-Skillsets bestimmen die Vorbereitung.':focus.length?`Gibt XP für ${focus.map(esc).join(', ')} und bereitet dich auf ${esc(target.n)} vor.`:'Verkleinert den Schwierigkeitssprung. Für die Zielskills sind hier keine XP dokumentiert.';
  return `<div class="card ${kind}${done?' done':''}"><div class="cv" data-d="${l.id}" style="position:relative">${cover(l,1)}${thumb(l)}</div><div class="bd"><div class="tag">${kind==='start'?'Current Hardest':kind==='end'?'Target Level':'Schritt '+i}</div><h3>${esc(l.n)} ${badge(l)}</h3><div class="rt">${tagsOf(l).map(t=>`<span class="tg sc gddp">${esc(t.t)}</span>`).join('')}</div>${gdrtXPChips(l)}<div class="meta"><span>${l.len?Math.floor(l.len/60)+':'+String(l.len%60).padStart(2,'0'):'Dauer unbekannt'}</span><span>Enjoyment ${l.e==null?'–':Number(l.e).toFixed(2)}</span>${l.gid?`<span>ID ${l.gid}</span>`:''}${l.dl!=null?`<span>${dlFmt(l.dl)} Downloads</span>`:''}</div><div class="exp"><b>Warum dieses Level?</b> ${ex}</div><div class="row"><button class="lk" data-d="${l.id}">Details</button><button class="lk" data-tr="${l.id}">Training</button>${kind==='mid'?`<button class="lk" data-rg="${i}">Neu generieren</button><button class="lk" data-alt="${i}">Alternativen</button><label class="ck" style="margin:0;text-transform:none;letter-spacing:0;color:var(--tx)"><input type="checkbox" data-c="${l.id}" ${done?'checked':''}> Geschafft</label>`:''}</div></div></div>`;
 }
-function render(){const r=S.route;if(!r){$('out').innerHTML='';return}if(r.err){$('out').innerHTML=`<div class="warn">${esc(r.err)}</div>`;return}const a=L[S.a],b=L[S.b];if(!a||!b)return;const path=(r.path||[]).map(i=>L[i]).filter(Boolean),done=path.filter(isDone).length,targets=gdrtTargets(b);let prev=a;const cards=path.map((l,i)=>{const card=lvlCard(l,i+1,'mid',prev,[],r);prev=l;return card}).join('');$('out').innerHTML=`${(r.notes||[]).map(n=>`<div class="warn">${esc(n)}</div>`).join('')}<div class="why"><b>Deine Road nach ${esc(b.n)}</b><p>${path.length} Zwischenlevel mit aufsteigender Schwierigkeit. ${targets.length?`Dein Trainingsfokus: ${targets.map(esc).join(', ')}. Die Auswahl berücksichtigt deine erspielten Skilllevel und echte GDDP-XP.`:'Für dieses Ziel sind noch keine GDDP-Skillsets verfügbar.'}</p></div><div class="row" style="justify-content:space-between"><b>Fortschritt</b><span class="row"><span class="note">${done} / ${path.length} geschafft</span><button class="lk" id="regen">Gesamte Route neu generieren</button></span></div><div class="prog"><i style="width:${path.length?done/path.length*100:0}%"></i></div><div class="tl">${lvlCard(a,0,'start',a,[],r)}${cards}${lvlCard(b,0,'end',prev,[],r)}</div>`}
+function render(){const r=S.route;if(!r){$('out').innerHTML='';return}if(r.err){$('out').innerHTML=`<div class="warn">${esc(r.err)}</div>`;return}const a=L[S.a],b=L[S.b];if(!a||!b)return;const path=(r.path||[]).map(i=>L[i]).filter(Boolean),done=path.filter(isDone).length,targets=gdrtTargets(b);let prev=a;const cards=path.map((l,i)=>{const card=lvlCard(l,i+1,'mid',prev,[],r);prev=l;return card}).join('');$('out').innerHTML=`${(r.notes||[]).map(n=>`<div class="warn">${esc(n)}</div>`).join('')}<div class="why"><b>Deine Road nach ${esc(b.n)}</b><p>${path.length} Zwischenlevel mit aufsteigender Schwierigkeit. ${targets.length?`Dein Trainingsfokus: ${targets.map(esc).join(', ')}. Die Auswahl berücksichtigt dokumentierte Levelanforderungen, Erfahrung und die gewählte Road-Strategie.`:'Für dieses Ziel sind noch keine GDDP-Skillsets verfügbar.'}</p></div><div class="row" style="justify-content:space-between"><b>Fortschritt</b><span class="row"><span class="note">${done} / ${path.length} geschafft</span><button class="lk" id="regen">Gesamte Route neu generieren</button></span></div><div class="prog"><i style="width:${path.length?done/path.length*100:0}%"></i></div><div class="tl">${lvlCard(a,0,'start',a,[],r)}${cards}${lvlCard(b,0,'end',prev,[],r)}</div>`}
 
 $("go").onclick=()=>{S.step=+$("stp").value;S.nov=$("nvl").value;S.roadType=webRoad.type($("webRoadType").value);S.roadStyle=$("webRoadStyle").value;if(S.a==null||S.b==null){$("out").innerHTML='<div class="warn">Bitte wähle Hardest und Ziellevel aus.</div>';return}
  if(S.a==S.b){$("out").innerHTML='<div class="warn">Hardest und Ziel sind identisch.</div>';return}
@@ -745,15 +745,15 @@ const ACH=[...[1,5,10,25,50,100,250].map((n,i)=>["n"+n,["🔷","⭐","🌟","�
 ["note5","🗒️","Documented","5 Demons mit Notiz",100,()=>[cntf(x=>x.note),5]]];
 function checkAch(notify=true){const got=[];for(const a of ACH){if(P.ach[a[0]])continue;const[c,t]=a[5]();if(c>=t){P.ach[a[0]]=Date.now();P.xpLog.push({t:Date.now(),why:"Achievement: "+a[2],xp:a[4]});got.push(a)}}if(notify&&got.length)try{announce(got)}catch(e){console.error(e)}return got}
 // Demon registrieren (genau einmal XP je Level)
-function register(l,info){const k=lk(l),old=findDone(l),nk="n"+l.n.toLowerCase();
- if(old){Object.assign(P.done[old],info);gdrtAward(l);persist();return null}
+function register(l,info,deferred=false){const k=lk(l),old=findDone(l),nk="n"+l.n.toLowerCase();
+ if(old){Object.assign(P.done[old],info);gdrtAward(l);if(!deferred)persist();return null}
  const xp=xpFor(l),before=lvlInfo(totalXP()).n;
  P.done[k]={n:l.n,gid:l.gid||null,cls:clsOf(l),d:l.d,...info,xp:0};
  let paid=P.paid[k]||P.paid[nk],hard=false,bonus=0;
  if(!paid){P.done[k].xp=xp;P.paid[k]=P.paid[nk]=1;P.xpLog.push({t:Date.now(),why:"Demon: "+l.n,xp})}
  const h=P.hard&&P.done[P.hard];if(!h||l.d>h.d){if(h&&!paid){hard=true;P.hardUps++;bonus=Math.round(xp*XPC.hardBonus);P.xpLog.push({t:Date.now(),why:"Neues Hardest: "+l.n,xp:bonus})}P.hard=k}
- let road=false;const R=S.route;if(R&&R.path&&R.path.length&&!R.fin&&R.path.every(i=>isDone(L[i]))){R.fin=1;P.roads++;road=true;P.xpLog.push({t:Date.now(),why:"Road abgeschlossen",xp:XPC.roadBonus+10*R.path.length});save()}
- gdrtAward(l);const got=checkAch();persist();return{xp:paid?0:xp,bonus,hard,road,got,lv:lvlInfo(totalXP()).n>before?lvlInfo(totalXP()).n:0,k}}
+ let road=false;const R=S.route;if(!deferred&&R&&R.path&&R.path.length&&!R.fin&&R.path.every(i=>isDone(L[i]))){R.fin=1;P.roads++;road=true;P.xpLog.push({t:Date.now(),why:"Road abgeschlossen",xp:XPC.roadBonus+10*R.path.length});save()}
+ gdrtAward(l);const got=checkAch(!deferred);if(!deferred)persist();return{xp:paid?0:xp,bonus,hard,road,got,lv:lvlInfo(totalXP()).n>before?lvlInfo(totalXP()).n:0,k}}
 function feedback(r,l){if(!r){toast("Eintrag aktualisiert.");}else{let m=`<b>${esc(l.n)}</b> geschafft: +${r.xp} XP`;if(r.bonus)m+=` · Neues Hardest! +${r.bonus} XP`;if(r.road)m+=" · Road abgeschlossen!";if(r.lv)m+=` · Level ${r.lv}!`;toast(m);if(r.lv)setTimeout(()=>toast("⬆ Level "+r.lv+" erreicht!","lv"),400);if(P.hard==r.k){S.a=l.id;save();drawSel()}}
  render();if(!$("prof").classList.contains("hid"))renderProf()}
 function askDone(l){const o=P.done[findDone(l)]||{},ed=!!findDone(l);
@@ -798,7 +798,7 @@ function renderProf(){const xp=totalXP(),Li=lvlInfo(xp),h=P.hard&&P.done[P.hard]
  $("pS").value=PL.s;$("pC").value=PL.c;AC($("pAdd"),"Geschafften Demon hinzufügen …",i=>askDone(L[i]));renderPL()}
 function renderPL(){const q=PL.q.toLowerCase();let a=Object.entries(P.done).filter(([k,x])=>(!q||x.n.toLowerCase().includes(q))&&(!PL.c||x.cls==PL.c));
  a.sort((x,y)=>PL.s=="n"?x[1].n.localeCompare(y[1].n):PL.s=="d"?y[1].d-x[1].d:String(y[1].at).localeCompare(String(x[1].at)));
- $("pl").innerHTML=a.map(([k,x])=>{const l=byKey(k);return `<div class="al"><div class="th" data-open="${esc(k)}" style="cursor:pointer">${l?cover(l,"p")+thumb(l):""}</div><div data-open="${esc(k)}" style="cursor:pointer"><b>${esc(x.n)}</b> ${x.fav?"⭐":""}<div class="note">${esc(x.cls||"Difficulty unbekannt")} · ${esc(x.at||"")}${x.att?" · "+x.att+" Attempts":""}${x.en!=null?" · Enjoyment "+x.en:""}${x.best!=null?" · bester Fortschritt davor "+x.best+" %":""}${x.pd?" · für mich: "+esc(x.pd):""}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:""}${x.link?`<a class="note" target="_blank" rel="noopener noreferrer" href="${esc(x.link)}">Link</a>`:""}</div><div class="row"><button class="lk" data-fav="${esc(k)}">${x.fav?"★":"☆"}</button><button class="lk" data-ed="${esc(k)}">Bearbeiten</button><button class="lk" data-rm="${esc(k)}">Entfernen</button></div></div>`}).join("")||'<p class="note">Keine Einträge.</p>'}
+ $("pl").innerHTML=a.map(([k,x])=>{const l=byKey(k);return `<div class="al"><div class="th" data-open="${esc(k)}" style="cursor:pointer">${l?cover(l,"p")+thumb(l):""}</div><div data-open="${esc(k)}" style="cursor:pointer"><b>${esc(x.n)}</b> ${x.fav?"⭐":""}<div class="note">${esc(x.cls||"Difficulty unbekannt")} · ${esc(x.at||"")}${x.att?" · "+x.att+" Attempts":""}${x.en!=null?" · Enjoyment "+x.en:""}${x.best!=null?" · bester Fortschritt davor "+x.best+" %":""}${x.pd?" · für mich: "+esc(x.pd):""}</div>${x.connectConfirmedAt?`<div class="note">Connect-bestätigter Abschluss</div>`:""}${x.note?`<div class="note">${esc(x.note)}</div>`:""}${x.link?`<a class="note" target="_blank" rel="noopener noreferrer" href="${esc(x.link)}">Link</a>`:""}</div><div class="row"><button class="lk" data-fav="${esc(k)}">${x.fav?"★":"☆"}</button><button class="lk" data-ed="${esc(k)}">Bearbeiten</button><button class="lk" data-rm="${esc(k)}">Entfernen</button></div></div>`}).join("")||'<p class="note">Keine Einträge.</p>'}
 $("profC").addEventListener("input",e=>{if(e.target.id=="pQ"){PL.q=e.target.value;renderPL()}});
 $("profC").addEventListener("change",e=>{const t=e.target;if(t.id=="pS"){PL.s=t.value;renderPL()}else if(t.id=="pC"){PL.c=t.value;renderPL()}else if(t.id=="pWk"){P.set.weak=t.checked;persist()}else if(t.dataset.sk!=null){const v=t.value===""?null:+t.value;if(v==null)delete P.skills[t.dataset.sk];else P.skills[t.dataset.sk]=v;persist();renderProf()}});
 $("profC").addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o&&!e.target.closest("button,a")){const l=byKey(o.dataset.open);if(l)detail(l);return}const b=e.target.closest("button");if(!b)return;const k=b.dataset.fav||b.dataset.ed||b.dataset.rm;if(!k||!P.done[k])return;
@@ -806,7 +806,7 @@ $("profC").addEventListener("click",e=>{const o=e.target.closest("[data-open]");
  else if(b.dataset.ed){const l=byKey(k);if(l)askDone(l);else toast("Level nicht in der Datenbank gefunden.")}
  else if(b.dataset.rm){if(b.dataset.arm){delete P.done[k];if(P.hard==k)P.hard=Object.entries(P.done).sort((x,y)=>y[1].d-x[1].d).map(x=>x[0])[0]||null;persist();renderProf();render()}else{b.dataset.arm=1;b.textContent="Sicher? (XP bleiben)"}}});
 // Settings: Profile, Export/Import, Methode
-function sanDone(v){const n=(x)=>{x=parseFloat(x);return isNaN(x)?null:x};return{n:String(v.n||"").slice(0,120),gid:n(v.gid),cls:CLS.includes(v.cls)?v.cls:null,d:n(v.d)||0,at:String(v.at||"").slice(0,10),att:n(v.att),en:n(v.en),best:n(v.best),pd:CLS.includes(v.pd)?v.pd:null,link:/^https:\/\//.test(v.link||"")?String(v.link).slice(0,300):null,note:v.note?String(v.note).slice(0,500):null,fav:!!v.fav,xp:n(v.xp)||0}}
+function sanDone(v){const n=(x)=>{x=parseFloat(x);return isNaN(x)?null:x};return{n:String(v.n||"").slice(0,120),gid:n(v.gid),cls:CLS.includes(v.cls)?v.cls:null,d:n(v.d)||0,at:String(v.at||"").slice(0,10),att:n(v.att),en:n(v.en),best:n(v.best),pd:CLS.includes(v.pd)?v.pd:null,link:/^https:\/\//.test(v.link||"")?String(v.link).slice(0,300):null,note:v.note?String(v.note).slice(0,500):null,connectConfirmedAt:Number.isFinite(v.connectConfirmedAt)&&v.connectConfirmedAt>0?v.connectConfirmedAt:null,fav:!!v.fav,xp:n(v.xp)||0}}
 function importP(txt,mode){let o;try{o=JSON.parse(txt)}catch(e){return"Keine gültige JSON-Datei."}
  if(!o||o.format!="gd-road-planner"||o.version!==1||!o.profile||typeof o.profile.done!="object")return"Format oder Version nicht unterstützt (erwartet: gd-road-planner, Version 1).";
  const q=o.profile;backup();const skillAwards=gdrtSanAwards(q.skillAwards);if(Array.isArray(o.challenges))addCH(o.challenges);if(o.manual&&o.manual.m)mergeManual(o.manual.m);const qq=sanQuests(q.quests);const set=sanSet(q.set),rts=sanRoutes(q.routes);const done={};for(const[k,v]of Object.entries(q.done||{}))if(v&&typeof v=="object")done[String(k).slice(0,60)]=sanDone(v);
@@ -867,7 +867,7 @@ if(!P.train||typeof P.train!="object")P.train={};
 if(!P.train.projects||typeof P.train.projects!="object")P.train.projects={};if(!P.train.paid||typeof P.train.paid!="object")P.train.paid={};
 const TR=()=>P.train,PR=()=>TR().projects[TR().cur],projs=()=>Object.values(TR().projects);
 const clp=(x,a,b)=>Math.min(b,Math.max(a,x)),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const sig=(pr,t)=>pr.key+"|"+t.m+"|"+t.a+"-"+t.b+"|"+t.n;
+const sig=(pr,t)=>pr.key+"|"+t.m+"|"+t.a+"-"+t.b+"|"+(t.originalN||t.n);
 function migrate(pr){if(pr.v==2)return;pr.v=2;pr.marks=pr.marks||[];pr.hard=pr.hard||[];pr.tasks.forEach(t=>{if(t.n==null)t.n=t.goal||1;["goal","att","ok","best","rep"].forEach(k=>delete t[k])});pr.runs=(pr.runs||[]).filter(r=>r.ok!==0&&r.ok!==false).map(r=>({t:r.t,a:r.a,b:r.b,c:r.c||1}))}
 projs().forEach(migrate);P.train.cur=(P.train.projects[P.train.cur]&&!P.train.projects[P.train.cur].arch)?P.train.cur:null;
 const cnt=(pr,t)=>pr.runs.reduce((a,r)=>a+(r.a<=t.a&&r.b>=t.b?r.c:0),0);
@@ -1027,7 +1027,7 @@ function logRun(a,b,c){const pr=PR();if(!pr||pr.paused)return{err:"Training ist 
 function applyTrainingRun(pr,record){
  pr.runs.push(record);if(pr.runs.length>1500)pr.runs.shift();
  const out={xp:0,done:0,got:[],phase:null,full:record.a===0&&record.b===100};
- if(pr.lpDone&&webInsights.verified(record)){const rows=webInsights.observations(pr);for(const t of pr.tasks){if(t.m!=="cons"||t.custom||t.s!=="open"||t.n<3||t.adaptive)continue;const m=webInsights.mastery(rows,t.a,t.b);if(m.n>=10&&m.rate>=.85&&m.lower>=.6){t.n--;t.adaptive=1}}}
+ if(pr.lpDone&&webInsights.verified(record)){const rows=webInsights.observations(pr);for(const t of pr.tasks){if(t.m!=="cons"||t.custom||t.s!=="open"||t.n<3||t.adaptive)continue;const m=webInsights.mastery(rows,t.a,t.b);const cuts=webInsights.sections(pr),parts=cuts.slice(1).map((b,i)=>[cuts[i],b]).filter(([a,b])=>a<t.b&&b>t.a);if(m.s>=1&&parts.length&&parts.every(([a,b])=>{const x=webInsights.mastery(rows,a,b);return x.n>=10&&x.rate>=.85&&x.lower>=.6})){t.originalN=t.n;t.n--;t.adaptive=1}}}
  out.xp+=evalTasks(pr,out);phase(pr,out);return out;
 }
 const findProj=l=>lk(l) in TR().projects?lk(l):("n"+l.n.toLowerCase()) in TR().projects?"n"+l.n.toLowerCase():null;
@@ -1039,7 +1039,7 @@ function sanTrain(t){const o={cur:null,projects:{},paid:{}};if(!t||typeof t!="ob
   const pr={v:2,key:s(p.key||k,60),n:s(p.n,120),d:n(p.d,-50,100,0),created:n(p.created,0,9e15,0),paused:!!p.paused,arch:n(p.arch,0,9e15,0),mode:p.mode=="cons"?"cons":"learn",planV:p.planV===3?3:0,lpDone:p.lpDone?1:0,cpDone:p.cpDone?1:0,
    marks:arr(p.marks).slice(0,20).map(m=>({at:n(m.at,1,99,0),label:s(m.label,40)})).filter(m=>m.at>0),
    hard:arr(p.hard).slice(0,30).map(h=>({a:n(h.a,0,100,0),b:n(h.b,0,100,0),note:s(h.note,100)})).filter(h=>h.b>h.a),
-   tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,adaptive:x.adaptive?1:0,paid:x.paid?1:0,at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
+   tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,adaptive:x.adaptive?1:0,originalN:x.adaptive?n(x.originalN,x.n||1,50,x.n||1):undefined,paid:x.paid?1:0,at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
    runs:arr(p.runs).slice(-1500).filter(r=>r&&r.ok!==0&&r.ok!==false).map(r=>({t:n(r.t,0,9e15,0),a:n(r.a,0,100,0),b:n(r.b,0,100,100),c:n(r.c,1,50,1),...(/^[a-f0-9]{32}$/.test(r.connectUid)&&typeof r.practice==="boolean"&&typeof r.startPos==="boolean"?{connectUid:r.connectUid,practice:r.practice,startPos:r.startPos,...(webInsights.verified(r)?{end:r.end,rawFrom:r.rawFrom,rawTo:r.rawTo}:{})}:{})})).filter(r=>r.b>r.a)};o.projects[s(k,60)]=pr}
  for(const k of Object.keys(t.paid||{}).slice(0,5000))o.paid[s(k,120)]=1;o.cur=o.projects[t.cur]?t.cur:null;return o}
 function webTrend(points){
@@ -1423,7 +1423,7 @@ function qToast(q,r){let d=0;const nx=(m,c)=>{setTimeout(()=>toast(m,c),d);d+=65
 // Bestätigung der Bedingungen im „Demon geschafft“-Dialog (nur wenn die Quest Bedingungen hat, die die App nicht prüfen kann)
 let QCTX=null;const qctxHtml=l=>QCTX&&QCTX.mods&&QCTX.mods.length?`<div class="warn"><b>Quest-Bedingungen</b><ul class="ql">${QCTX.mods.map(m=>`<li>${MODS[m.id].ic} <b>${esc(MODS[m.id].n)}</b>: ${esc(MODS[m.id].d)}</li>`).join("")}</ul><label class="ck" style="text-transform:none;letter-spacing:0;color:var(--tx);font-size:13px;margin-top:6px"><input type="checkbox" id="fQc" checked> Ich habe die Bedingungen eingehalten</label></div>`:"";
 $("dlg2").addEventListener("close",()=>{setTimeout(()=>{QCTX=null},50)});
-const _reg=register;register=function(l,info){const r=_reg(l,info);if(r)try{qOnDone(l)}catch(e){console.error(e)}return r};
+const _reg=register;register=function(l,info,deferred=false){const r=_reg(l,info,deferred);if(r&&!deferred)try{qOnDone(l)}catch(e){console.error(e)}return r};
 const qLive=()=>{if(!$("quest").classList.contains("hid"))renderQuests()};
 const qReadyToast=q=>setTimeout(()=>toast(`🎯 Ziel erreicht: <b>${esc(q.title)}</b>. Bestätige unter Quests, dass du die Bedingungen eingehalten hast.`,"ach"),400);
 // Ein neu eingetragener Demon zählt für höchstens eine Demon-Quest (Vorrang: gewählte Quest, Chain, Daily, Weekly, Special)
@@ -1564,7 +1564,7 @@ window.gdrtConnect={
   try{booking=connectReceipts.prepareBookings(DB,P.id,snapshot)}catch{return {state:"ledger-error"}}
   if(booking.state!=="prepared")return booking;
   const {draft,bookings,full}=booking;
-  const original=P,before=totalXP(),earned=[];
+  const original=P,before=totalXP(),earned=[],completed=[],oldHard=P.hard;
   let xp;
   try{
    P=draft.profiles[original.id];
@@ -1573,6 +1573,13 @@ window.gdrtConnect={
     migrate(project);
     gdrtMigrateTraining(project);
     applyTrainingRun(project,record);
+    if(webInsights.verified(record)&&record.end==="complete"&&!record.practice&&!record.startPos&&record.rawFrom===0&&record.rawTo===100){
+     const l=byKey(key);if(l&&l.gid>22&&(l.v||l.r)&&clsOf(l)){
+      const existing=findDone(l);
+      if(existing){if(!P.done[existing].connectConfirmedAt)P.done[existing].connectConfirmedAt=record.t;}
+      else{const result=register(l,{at:new Date(record.t).toISOString().slice(0,10),att:null,en:null,best:null,pd:null,link:null,note:"Automatisch durch GDRT Connect bestätigt",connectConfirmedAt:record.t},true);if(result){earned.push(...result.got);completed.push(l)}}
+     }
+    }
     earned.push(...checkAch(false));
    }
    xp=totalXP()-before;
@@ -1582,6 +1589,13 @@ window.gdrtConnect={
   DB=draft;P=draft.profiles[original.id];
   try{
    if(earned.length)announce(earned);
+   for(const l of completed)qOnDone(l);
+   if(completed.length){
+    const active=S.route&&!S.route.err&&Array.isArray(S.route.path),target=L[S.b];
+    if(P.hard!==oldHard){const hard=byKey(P.hard);if(hard)S.a=hard.id;}
+    if(active&&target&&!isDone(target)&&S.a!=null){const next=gen(L[S.a],target,S.wish,S.ex);if(next.path)next.path=next.path.map(l=>l.id);S.route=next;}
+    save();drawSel();render();
+   }
    qSweep();
    if(!$("train").classList.contains("hid"))renderTrain();
    if(!$("prof").classList.contains("hid"))renderProf();if(!$("dash").classList.contains("hid"))renderDashboard();if(!$("perf").classList.contains("hid"))renderPerformance();

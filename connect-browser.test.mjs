@@ -82,6 +82,12 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
 
   await page.goto(url);
   await ready(page);
+  assert.equal(await page.locator("#dash").isVisible(),true);
+  assert.match(await page.locator("#dashC").textContent(),/Dein Dashboard/);
+  await page.locator('nav [data-t="road"]').click();
+  assert.equal(await page.locator("#webRoadType option").count(),5);
+  await page.locator('nav [data-t="perf"]').click();
+  assert.match(await page.locator("#perfC").textContent(),/Performance Center/);
   const other=await context.newPage();
   await other.goto(url);
   await ready(other);
@@ -207,5 +213,14 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   const forgotten=await open();
   await forgotten.getByText('Getrennt',{exact:true}).waitFor();
   assert.equal(await forgotten.locator('#forget').isVisible(),false);
+  await pair(forgotten,tokenA);
+  await forgotten.locator("#book").check();
+  runs=[...runs,run("7",{to:100,end:"complete"})];
+  await waitStored(uid("7"));
+  const completed=await storage();
+  assert.ok(completed.profiles.p1.done.g10109.connectConfirmedAt);
+  assert.equal(completed.profiles.p1.hard,"g10109");
+  await page.locator('nav [data-t="dash"]').click();
+  assert.match(await page.locator("#dashC").textContent(),/Bestleistung/);
   assert.deepEqual(errors,[]);
 });
