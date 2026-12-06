@@ -1,0 +1,58 @@
+// Protocol v1; the preview intentionally never mutates GDRT progress.
+export function decodeSnapshot(value) {
+  const pct = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100;
+  const id = n => Number.isSafeInteger(n) && n >= 0;
+  if (!value || value.version !== 1 || !id(value.levelId) ||
+      !pct(value.percent) || typeof value.active !== 'boolean' ||
+      typeof value.practice !== 'boolean' || typeof value.startPos !== 'boolean' ||
+      !Array.isArray(value.runs) || value.runs.length > 100) throw Error('Ungültiges Protokoll');
+  const runs = value.runs.map(r => {
+    if (!r || !id(r.levelId) || !pct(r.from) || !pct(r.to) || r.from > r.to ||
+        !['death','reset','complete','quit','mode'].includes(r.end)) throw Error('Ungültiger Run');
+    return {levelId:r.levelId,from:r.from,to:r.to,end:r.end,integrity:'unknown'};
+  });
+  return {active:value.active,levelId:value.levelId,percent:value.percent,
+    practice:value.practice,startPos:value.startPos,runs,integrity:'unknown'};
+}
+if (typeof document !== 'undefined') {
+  const el = id => document.getElementById(id);
+  let generation = 0, controller = null, timer = null;
+  const stop = () => { ++generation; clearTimeout(timer); controller?.abort(); controller=null; };
+  const display = s => {
+    el('level').textContent = s.active ? 'Level #'+s.levelId : 'Kein aktives Level';
+    el('detail').textContent = s.active ? (s.practice?'Practice':'Classic')+(s.startPos?' · StartPos':'') : 'GD verbunden';
+    el('progress').value = s.active?s.percent:0;
+    el('percent').textContent = s.active?s.percent.toFixed(2)+' %':'–';
+    el('runs').textContent = s.runs.slice().reverse().map(r=>'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · ungeprüft').join('\n')||'–';
+  };
+  el('disconnect').onclick = () => {stop();el('state').textContent='Getrennt';el('token').value='';};
+  el('connect').onclick = () => {
+    stop();
+    const token=el('token').value.trim();
+    if (!/^[a-f0-9]{64}$/.test(token)) {el('state').textContent='Ungültiger Kopplungscode (64 Hex-Zeichen erwartet)';return;}
+    el('token').value='';
+    const current=generation;
+    let delay=500;
+    async function poll() {
+      if (current!==generation) return;
+      const abort=new AbortController();controller=abort;
+      const timeout=setTimeout(()=>abort.abort(),3000);
+      try {
+        const response=await fetch('http://127.0.0.1:28491/v1/snapshot',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:abort.signal,credentials:'omit',redirect:'error',targetAddressSpace:'loopback'});
+        if (!response.ok) throw Error('HTTP '+response.status);
+        const snapshot=decodeSnapshot(await response.json());
+        if(current!==generation)return;
+        display(snapshot);el('state').textContent='Verbunden · Live';delay=500;
+      } catch(e) {
+        if(current!==generation)return;
+        el('state').textContent='Keine Verbindung · erneuter Versuch (GD, Code und Browserfreigabe prüfen)';
+        delay=Math.min(5000,delay*2);
+      } finally {
+        clearTimeout(timeout);
+        if(current===generation){controller=null;timer=setTimeout(poll,delay);}
+      }
+    }
+    el('state').textContent='Verbindung wird aufgebaut';poll();
+  };
+  window.addEventListener('pagehide',stop);
+}
