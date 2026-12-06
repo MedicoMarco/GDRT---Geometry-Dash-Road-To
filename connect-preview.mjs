@@ -1,3 +1,4 @@
+import {planSnapshot} from './connect-training.mjs';
 // Protocol v1/v2; the preview intentionally never mutates GDRT progress.
 export function decodeSnapshot(value) {
   const pct = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100;
@@ -28,19 +29,49 @@ export function decodeSnapshot(value) {
 }
 if (typeof document !== 'undefined') {
   const el = id => document.getElementById(id);
-  let generation = 0, controller = null, timer = null;
+  let generation = 0, controller = null, timer = null, latest = null;
+  let profiles = {};
+  const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits erfasst','other-profile':'Anderes Profil','untracked':'Kein passendes Training','paused':'Training pausiert/archiviert','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','awaiting-verification':'Passendes Training · Freigabe ausstehend'};
+  function readProfiles(){
+    try {
+      const db=JSON.parse(localStorage.getItem('gdprofiles')||'null');
+      if(!db||!db.profiles||typeof db.profiles!=='object'||Array.isArray(db.profiles))return {};
+      return Object.fromEntries(Object.entries(db.profiles).filter(([id,p])=>id&&p&&typeof p==='object'&&p.id===id));
+    }catch{return {};}
+  }
+  function refreshProfiles(){
+    const select=el('profile'),previous=select.value;
+    profiles=readProfiles();
+    const empty=new Option('Profil auswählen','');
+    select.replaceChildren(empty);
+    for(const [id,p] of Object.entries(profiles)) select.add(new Option(String(p.name||'Spieler').slice(0,120),id));
+    select.value=Object.prototype.hasOwnProperty.call(profiles,previous)?previous:'';
+    el('profileState').textContent=select.value?'Vorschau für '+select.selectedOptions[0].textContent:'Kein Profil gewählt.';
+  }
+  refreshProfiles();
+  el('profile').onchange=()=>{refreshProfiles();if(latest)display(latest);};
+  window.addEventListener('storage',e=>{if(e.key==='gdprofiles'||e.key===null){refreshProfiles();if(latest)display(latest);}});
+  function decisions(snapshot){
+    const p=profiles[el('profile').value];
+    const result=planSnapshot(snapshot,p,p?.train?.projects||{});
+    const count=result.filter(x=>x.decision.state==='awaiting-verification').length;
+    el('planState').textContent=p?count+' passende Runs · keine automatische Wertung':'Bitte ein Profil wählen.';
+    return result;
+  }
   const stop = () => { ++generation; clearTimeout(timer); controller?.abort(); controller=null; };
   const report = v => ({clear:'Keine Auffälligkeit gemeldet',assisted:'Cheat erkannt',unknown:'Status unbekannt'}[v] || 'Status unbekannt');
   const display = s => {
+    latest=s;
+    const planned=decisions(s);
     el('level').textContent = s.active ? 'Level #'+s.levelId : 'Kein aktives Level';
     el('detail').textContent = s.active ? (s.practice?'Practice':'Classic')+(s.startPos?' · StartPos':'') : 'GD verbunden';
     el('progress').value = s.active?s.percent:0;
     el('percent').textContent = s.active?s.percent.toFixed(2)+' %':'–';
     el('integrity').textContent = 'Eclipse/GD: '+report(s.reportedIntegrity)+' · Wertung nicht freigegeben';
     el('history').textContent = s.historySaved===true ? 'Lokale Historie: gespeichert · '+s.runs.length+' / 500' : s.historySaved===false?'Lokale Historie: Speicherfehler – GD-Log prüfen':'Ältere Mod-Version · nur RAM';
-    el('runs').textContent = s.runs.slice().reverse().map(r=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r.reportedIntegrity)+' · ungeprüft').join('\n')||'–';
+    el('runs').textContent = planned.slice().reverse().map(({run:r,decision:d})=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r.reportedIntegrity)+' · '+(labels[d.state]||'Ungeprüft')).join('\n')||'–';
   };
-  el('disconnect').onclick = () => {stop();el('state').textContent='Getrennt';el('token').value='';};
+  el('disconnect').onclick = () => {stop();latest=null;el('state').textContent='Getrennt';el('token').value='';};
   el('connect').onclick = () => {
     stop();
     const token=el('token').value.trim();
