@@ -441,12 +441,23 @@ test('dashboard opens first, shows profile progress, and works with the mobile n
   assert.equal(await menu.getAttribute('aria-expanded'),'false');
   await page.getByRole('link',{name:'GDRT Startseite'}).click();
   await page.getByRole('button',{name:'Training öffnen'}).click();
-  await page.getByRole('button',{name:'Ziel bearbeiten'}).first().waitFor();
+  await page.locator('#trainingGoals').getByRole('button',{name:'Ziel bearbeiten'}).first().waitFor();
+  assert.equal(await page.evaluate(()=>document.querySelector('#trainingGoals').offsetTop<document.querySelector('#sectionAnalysis').offsetTop),true);
   assert.deepEqual(errors,[]);
 
   const desktop=await browser.newPage({viewport:{width:1366,height:900},colorScheme:'light'});
   await desktop.goto(url);
   await desktop.locator('.home-chart-blank').getByText(/Bestwerte/).waitFor();
+  await desktop.locator('nav [data-t=perf]').click();
+  await desktop.getByText('Gespeichertes Training',{exact:true}).waitFor();
+  await desktop.getByRole('button',{name:'Zum Training',exact:true}).click();
+  await desktop.locator('#trAdd input').fill('demon park');
+  await desktop.locator('#trAdd li').filter({hasText:'demon park'}).first().click();
+  await desktop.locator('#rA').fill('0');
+  await desktop.locator('#rB').fill('20');
+  await desktop.locator('#rGo').click();
+  await desktop.locator('nav [data-t=perf]').click();
+  await desktop.getByText(/1 gespeicherte Runs.*Bester Lauf ab Start 20 %/).waitFor();
   assert.equal(await desktop.getByRole('button',{name:'Mehr',exact:true}).isVisible(),false);
   assert.equal(await desktop.getByRole('button',{name:'Einstellungen',exact:true}).isVisible(),true);
 });
