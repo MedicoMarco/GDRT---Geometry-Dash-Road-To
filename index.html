@@ -865,7 +865,7 @@ if(!P.train||typeof P.train!="object")P.train={};
 if(!P.train.projects||typeof P.train.projects!="object")P.train.projects={};if(!P.train.paid||typeof P.train.paid!="object")P.train.paid={};
 const TR=()=>P.train,PR=()=>TR().projects[TR().cur],projs=()=>Object.values(TR().projects);
 const clp=(x,a,b)=>Math.min(b,Math.max(a,x)),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const sig=(pr,t)=>pr.key+"|"+t.m+"|"+t.a+"-"+t.b+"|"+t.n;
+const sig=(pr,t)=>pr.key+"|"+t.m+"|"+t.a+"-"+t.b+"|"+(t.autoBase||t.n);
 function migrate(pr){if(pr.v==2)return;pr.v=2;pr.marks=pr.marks||[];pr.hard=pr.hard||[];pr.tasks.forEach(t=>{if(t.n==null)t.n=t.goal||1;["goal","att","ok","best","rep"].forEach(k=>delete t[k])});pr.runs=(pr.runs||[]).filter(r=>r.ok!==0&&r.ok!==false).map(r=>({t:r.t,a:r.a,b:r.b,c:r.c||1}))}
 projs().forEach(migrate);P.train.cur=(P.train.projects[P.train.cur]&&!P.train.projects[P.train.cur].arch)?P.train.cur:null;
 const cnt=(pr,t)=>pr.runs.reduce((a,r)=>a+(r.a<=t.a&&r.b>=t.b?r.c:0),0);
@@ -883,7 +883,7 @@ ACH.push(["tr1","🏋️","First Training","Erste Trainingsaufgabe abgeschlossen
 function bounds(pr){const l=byKey(pr.key),m=[...new Set(pr.marks.map(x=>x.at).filter(x=>x>0&&x<100))].sort((a,b)=>a-b);
  if(m.length)return{src:"marker",c:[0,...m,100]};const n=l&&l.len?clp(Math.round(l.len/25),3,6):4;return{src:"percent",c:Array.from({length:n+1},(_,i)=>Math.round(100*i/n))}}
 const red=(pr,m,a,b)=>pr.tasks.some(t=>t.m==m&&((Math.abs(t.a-a)<=8&&Math.abs(t.b-b)<=8)||(t.a<=a&&t.b>=b&&(b-a)/(t.b-t.a)>.85)||(a<=t.a&&b>=t.b&&(t.b-t.a)/(b-a)>.85)));
-function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<5||(m==="learn"&&b-a>25))return null;if(!custom&&red(pr,m,a,b))return null;const t={id:uid(),m,a,b,desc,n,st,s:"open",custom:!!custom,paid:0};pr.tasks.push(t);return t}
+function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<5||(m==="learn"&&b-a>25))return null;if(!custom&&red(pr,m,a,b))return null;const t={id:uid(),m,a,b,desc,n,st,s:"open",custom:!!custom,paid:0,...(!custom?{autoBase:n}:{})};pr.tasks.push(t);return t}
 const secName=(pr,a,b)=>{const x=pr.marks.find(k=>k.at==a),y=pr.marks.find(k=>k.at==b);return(a==0?"Start":x?x.label:a+" %")+" bis "+(b==100?"Ende":y?y.label:b+" %")};
 function genLearn(pr){
  // Short learning units: five 20% sections plus 20% transitions.
@@ -924,7 +924,7 @@ const cp=pr=>lp(pr,"cons");
 function consScore(pr){if(!pr.runs.length)return null;const long=Math.max(...pr.runs.map(r=>r.b-r.a))/100,cg=pr.tasks.filter(t=>t.m=="cons").length,reps=Math.min(1,sumC(pr)/Math.max(1,3*cg||6));
  return{sc:Math.round(40*long+35*cp(pr)+25*reps),long,cp:cp(pr),reps}}
 function union(pr){const iv=pr.runs.map(r=>[r.a,r.b]).sort((x,y)=>x[0]-y[0]),o=[];for(const v of iv){const l=o[o.length-1];if(l&&v[0]<=l[1])l[1]=Math.max(l[1],v[1]);else o.push([...v])}return o}
-function payTask(pr,t){const k=sig(pr,t);if(TR().paid[k]||t.paid)return 0;TR().paid[k]=1;t.paid=1;const xp=4+Math.round(.04*xpFor({d:pr.d}))+(t.a==0&&t.b==100?10:0);P.xpLog.push({t:Date.now(),why:"Training: "+pr.n+" "+t.a+"–"+t.b+" %",xp});return xp}
+function payTask(pr,t){const k=sig(pr,t);const actual=pr.key+"|"+t.m+"|"+t.a+"-"+t.b+"|"+t.n;if(TR().paid[k]||TR().paid[actual]||t.paid)return 0;TR().paid[k]=1;t.paid=1;const xp=4+Math.round(.04*xpFor({d:pr.d}))+(t.a==0&&t.b==100?10:0);P.xpLog.push({t:Date.now(),why:"Training: "+pr.n+" "+t.a+"–"+t.b+" %",xp});return xp}
 function evalTasks(pr,out){let xp=0;for(const t of pr.tasks){if(t.s!="open"||(t.m=="cons"&&!pr.lpDone))continue;if(cnt(pr,t)>=t.n){t.s="done";t.at=Date.now();xp+=payTask(pr,t);out.done++}}return xp}
 function bonus(pr,f,why,out){const k=f+"|"+pr.key;if(TR().paid[k])return;TR().paid[k]=1;const xp=Math.round(.3*xpFor({d:pr.d}));P.xpLog.push({t:Date.now(),why,xp});out.xp+=xp}
 function phase(pr,out){const Lt=pr.tasks.filter(t=>t.m=="learn");
@@ -948,7 +948,7 @@ function sanTrain(t){const o={cur:null,projects:{},paid:{}};if(!t||typeof t!="ob
   const pr={v:2,key:s(p.key||k,60),n:s(p.n,120),d:n(p.d,-50,100,0),created:n(p.created,0,9e15,0),paused:!!p.paused,arch:n(p.arch,0,9e15,0),mode:p.mode=="cons"?"cons":"learn",planV:p.planV===3?3:0,lpDone:p.lpDone?1:0,cpDone:p.cpDone?1:0,
    marks:arr(p.marks).slice(0,20).map(m=>({at:n(m.at,1,99,0),label:s(m.label,40)})).filter(m=>m.at>0),
    hard:arr(p.hard).slice(0,30).map(h=>({a:n(h.a,0,100,0),b:n(h.b,0,100,0),note:s(h.note,100)})).filter(h=>h.b>h.a),
-   tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,paid:x.paid?1:0,at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
+   tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,paid:x.paid?1:0,...(Number.isInteger(x.autoBase)&&x.autoBase>=1&&x.autoBase<=50?{autoBase:x.autoBase}:{}),...(["hard","strong"].includes(x.autoReason)?{autoReason:x.autoReason}:{}),at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
    runs:arr(p.runs).slice(-1500).filter(r=>r&&r.ok!==0&&r.ok!==false).map(r=>({t:n(r.t,0,9e15,0),a:n(r.a,0,100,0),b:n(r.b,0,100,100),c:n(r.c,1,50,1),...(/^[a-f0-9]{32}$/.test(r.connectUid)&&typeof r.practice==="boolean"&&typeof r.startPos==="boolean"?{connectUid:r.connectUid,practice:r.practice,startPos:r.startPos}:{})})).filter(r=>r.b>r.a)};o.projects[s(k,60)]=pr}
  for(const k of Object.keys(t.paid||{}).slice(0,5000))o.paid[s(k,120)]=1;o.cur=o.projects[t.cur]?t.cur:null;return o}
 function gdrtSectionEvidence(runs,cuts){
@@ -983,7 +983,7 @@ function gdrtHeatmapHtml(pr){
 // Darstellung Training
 function tline(pr){const hs=pr.hard.map(h=>`<rect x="${h.a}" y="0" width="${h.b-h.a}" height="9" fill="#ef4444aa"/>`).join(""),ok=union(pr).map(v=>`<rect x="${v[0]}" y="12" width="${v[1]-v[0]}" height="9" fill="#22d3ee99"/>`).join(""),mk=pr.marks.map(m=>`<rect x="${m.at}" y="0" width=".6" height="22" fill="#fff9"/>`).join("");
  return `<svg viewBox="0 0 100 22" preserveAspectRatio="none" style="width:100%;height:36px;background:var(--p2);border-radius:8px">${hs}${ok}${mk}</svg><div class="note"><span style="color:#ef4444">■</span> schwere Stellen · <span style="color:var(--ac2)">■</span> von dir geschaffte Bereiche · <span>│</span> Marker</div>`}
-function goalCard(pr,t){const c=Math.min(cnt(pr,t),t.n),open=t.s=="open";return `<div class="tk ${open?"":"dn"}"><div class="row"><b>${t.a}–${t.b} %</b><span class="tg">Stufe ${t.st}</span>${t.custom?'<span class="tg">eigene</span>':""}${t.s=="done"?'<span class="tg">erledigt</span>':t.s=="skip"?'<span class="tg">übersprungen</span>':""}</div><div class="note">${esc(t.desc)}</div><div class="prog"><i style="width:${t.s=="open"?c/t.n*100:100}%"></i></div><div class="note">${t.s=="open"?c:t.n} / ${t.n} Erfolge in einem Run ${t.a}–${t.b} % oder länger</div><div class="row" style="margin-top:6px">${open?`<button class="lk" data-fill="${t.id}">Run eintragen</button><button class="lk" data-skip="${t.id}">Überspringen</button>`:`<button class="lk" data-reopen="${t.id}">Wieder öffnen</button>`}<button class="lk" data-te="${t.id}">Bearbeiten</button><button class="lk" data-td="${t.id}">Löschen</button></div></div>`}
+function goalCard(pr,t){const c=Math.min(cnt(pr,t),t.n),open=t.s=="open";return `<div class="tk ${open?"":"dn"}"><div class="row"><b>${t.a}–${t.b} %</b><span class="tg">Stufe ${t.st}</span>${t.custom?'<span class="tg">eigene</span>':""}${t.s=="done"?'<span class="tg">erledigt</span>':t.s=="skip"?'<span class="tg">übersprungen</span>':""}</div><div class="note">${esc(t.desc)}${t.autoReason?` · Adaptiv: ${t.autoBase} → ${t.n} Erfolge (${t.autoReason==="hard"?"beobachtete Schwierigkeit":"hohe beobachtete Sicherheit"})`:""}</div><div class="prog"><i style="width:${t.s=="open"?c/t.n*100:100}%"></i></div><div class="note">${t.s=="open"?c:t.n} / ${t.n} Erfolge in einem Run ${t.a}–${t.b} % oder länger</div><div class="row" style="margin-top:6px">${open?`<button class="lk" data-fill="${t.id}">Run eintragen</button><button class="lk" data-skip="${t.id}">Überspringen</button>`:`<button class="lk" data-reopen="${t.id}">Wieder öffnen</button>`}<button class="lk" data-te="${t.id}">Bearbeiten</button><button class="lk" data-td="${t.id}">Löschen</button></div></div>`}
 const ago=t=>{if(!t)return"früher";const d=Math.floor((Date.now()-t)/864e5);return d<=0?"heute":d==1?"gestern":d<30?"vor "+d+" Tagen":new Date(t).toLocaleDateString("de-DE")};
 const lastRun=pr=>pr.runs.length?pr.runs[pr.runs.length-1]:null;
 const lastAct=pr=>{let m=pr.created||0;for(const r of pr.runs)if(r.t>m)m=r.t;for(const t of pr.tasks)if(t.at>m)m=t.at;return m};
@@ -1024,7 +1024,7 @@ function askTask(tid){const pr=PR(),t=tid?pr.tasks.find(x=>x.id==tid):null,m=pr.
  $("dlg2").innerHTML=`<div class="fm" style="padding:18px"><h3 style="margin:0 0 8px">${t?"Ziel bearbeiten":"Eigenes Ziel"}</h3><div class="g" style="gap:8px"><div><label>Von %</label><input id="tA" class="inp" type="number" min="0" max="99" value="${t?t.a:0}" style="width:100%"></div><div><label>Bis %</label><input id="tB" class="inp" type="number" min="1" max="100" value="${t?t.b:20}" style="width:100%"></div></div><label>Beschreibung</label><input id="tD" class="inp" maxlength="150" value="${esc(t?t.desc:"Eigenes Ziel")}" style="width:100%"><label>Benötigte erfolgreiche Runs</label><input id="tG" class="inp" type="number" min="1" max="50" value="${t?t.n:1}" style="width:100%"><div class="row" style="margin-top:12px"><button class="go" style="margin:0;flex:1" id="tOk">Speichern</button><button class="lk" id="tCa">Abbrechen</button></div></div>`;
  $("tCa").onclick=()=>$("dlg2").close();
  $("tOk").onclick=()=>{const a=parseInt($("tA").value),b=parseInt($("tB").value),g=parseInt($("tG").value);if(!(a>=0&&b<=100&&b-a>=5)||!(g>=1&&g<=50)){toast("Ungültig: 0 ≤ von < bis ≤ 100 (mindestens 5 %), Runs 1–50.");return}
-  if(m==="learn"&&b-a>25){toast("Learning-Ziele dürfen maximal 25 % lang sein. Längere Runs gehören in den Consistency Builder.");return}const d=$("tD").value.slice(0,150)||"Eigenes Ziel";if(t)Object.assign(t,{a,b,n:g,desc:d});else addT(pr,m,a,b,d,g,7,true);const o={xp:0,done:0};evalTasks(pr,o);phase(pr,o);persist();$("dlg2").close();renderTrain()};$("dlg2").showModal()}
+  if(m==="learn"&&b-a>25){toast("Learning-Ziele dürfen maximal 25 % lang sein. Längere Runs gehören in den Consistency Builder.");return}const d=$("tD").value.slice(0,150)||"Eigenes Ziel";if(t){if(t.a!==a||t.b!==b)delete t.autoBase;delete t.autoReason;Object.assign(t,{a,b,n:g,desc:d,custom:true})}else addT(pr,m,a,b,d,g,7,true);const o={xp:0,done:0};evalTasks(pr,o);phase(pr,o);persist();$("dlg2").close();renderTrain()};$("dlg2").showModal()}
 function trFeedback(o){if(o.err){toast(o.err);return}let m=o.done?`${o.done} Ziel${o.done>1?"e":""} erledigt${o.xp?": +"+o.xp+" XP":""}`:"Run eingetragen";if(o.phase)m+=` · ${o.phase} abgeschlossen!`;toast(m);renderTrain();
  if(o.full){$("trBan").innerHTML='<div class="warn">Full Run eingetragen. Hast du den Demon geschafft? <button class="lk" id="trFin2">Abschluss eintragen</button></div>'}}
 $("trC").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const pr=PR(),d=b.dataset;
@@ -1477,11 +1477,15 @@ window.gdrtConnect={
   let booking;
   try{booking=connectReceipts.prepareBookings(DB,P.id,snapshot)}catch{return {state:"ledger-error"}}
   if(booking.state!=="prepared")return booking;
-  const {draft,bookings,full,attemptsAdded,attemptsFull}=booking;
+  const {draft,bookings,full,attemptsAdded,attemptsFull,affectedLevels=[]}=booking;
   const original=P,before=totalXP(),earned=[];
   let xp;
   try{
    P=draft.profiles[original.id];
+   for(const levelId of affectedLevels){
+    const project=P.train.projects["g"+levelId];
+    if(project)connectReceipts.adjustTrainingGoals(project,connectReceipts.attemptsFor(draft,P.id,levelId),P.train.paid);
+   }
    for(const {key,record} of bookings){
     const project=P.train.projects[key];
     migrate(project);

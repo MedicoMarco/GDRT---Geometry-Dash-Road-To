@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mergeLedgers, prepareBookings, readLedger, attemptsFor, deathHeatmap, readAttempts, heatmapHtml, hotspotGoals} from './connect-receipts.mjs';
+import {mergeLedgers, prepareBookings, readLedger, attemptsFor, deathHeatmap, readAttempts, heatmapHtml, hotspotGoals, adjustTrainingGoals} from './connect-receipts.mjs';
 
 const run={uid:'0123456789abcdef0123456789abcdef',levelId:123,timestamp:1796550000,
   from:20,to:80,practice:true,startPos:true,end:'death',reportedIntegrity:'clear',eligible:true};
@@ -124,4 +124,41 @@ test('recommendations use the selected profile, level and mode without changing 
   assert.doesNotMatch(heatmapHtml(data,'p2',123),/Empfohlene Lernruns/);
   assert.doesNotMatch(heatmapHtml(data,'p1',124),/Empfohlene Lernruns/);
   assert.equal(JSON.stringify(data),before);
+});
+
+const adaptiveProject=(task={})=>({key:'g123',created:1796549000000,lpDone:0,runs:[],tasks:[{a:0,b:20,m:'learn',s:'open',n:1,autoBase:1,...task}]});
+const adaptiveAttempts=patch=>Array.from({length:8},(_,i)=>({...run,uid:i.toString(16).padStart(32,'0'),from:0,to:10,practice:false,startPos:false,...patch}));
+test('adaptive learning raises repetition only once with strong failure evidence',()=>{
+ const p=adaptiveProject(), attempts=adaptiveAttempts();
+ assert.equal(adjustTrainingGoals(p,attempts),1);
+ assert.equal(p.tasks[0].n,2);
+ assert.equal(p.tasks[0].autoBase,1);
+ assert.equal(adjustTrainingGoals(p,attempts),0);
+});
+test('adaptive adjustments preserve old, paid, manual, completed and partially credited goals',()=>{
+ for(const patch of [{custom:true},{paid:1},{s:'done'},{autoBase:undefined}]){
+  const p=adaptiveProject(patch),before=JSON.stringify(p);
+  assert.equal(adjustTrainingGoals(p,adaptiveAttempts()),0);
+  assert.equal(JSON.stringify(p),before);
+ }
+ const p=adaptiveProject();
+ p.runs.push({a:0,b:20,c:1});
+ assert.equal(adjustTrainingGoals(p,adaptiveAttempts()),0);
+ assert.equal(adjustTrainingGoals(adaptiveProject(),adaptiveAttempts(),{'g123|learn|0-20|1':1}),0);
+});
+test('adaptive evidence excludes sparse, duplicate, practice and wrong-level samples',()=>{
+ for(const attempts of [adaptiveAttempts().slice(0,7),adaptiveAttempts({practice:true}),adaptiveAttempts({levelId:124}),Array(8).fill(adaptiveAttempts()[0])]){
+  assert.equal(adjustTrainingGoals(adaptiveProject(),attempts),0);
+ }
+});
+test('consistent recent passes can reduce a six-repetition goal to five without awarding completion',()=>{
+ const p=adaptiveProject({m:'cons',b:60,n:6,autoBase:6});p.lpDone=1;
+ assert.equal(adjustTrainingGoals(p,adaptiveAttempts({to:80})),1);
+ assert.equal(p.tasks[0].n,5);
+ assert.equal(p.tasks[0].s,'open');
+});
+test('observed levels returned only for new durable evidence',()=>{
+ const result=prepareBookings(db,'p1',snapshot([run]));
+ assert.deepEqual(result.affectedLevels,[123]);
+ assert.equal(prepareBookings(result.draft,'p1',snapshot([run])).state,'unchanged');
 });

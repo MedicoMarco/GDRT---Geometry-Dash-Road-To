@@ -79,20 +79,49 @@ export function mergeLedgers(backup,current){
     backup.connectAttempts={v:1,entries};
   }
 }
+export function adjustTrainingGoals(project,attempts,paid={}){
+  if(!project||project.paused||project.arch||!Array.isArray(project.tasks)||!Array.isArray(project.runs))return 0;
+  let changed=0;
+  const levelId=Number(project.key?.slice(1)),seen=new Set();
+  if(!/^g[0-9]+$/.test(project.key)||levelId<=22)return 0;
+  const recent=attempts.filter(r=>{
+    if(!r||r.levelId!==levelId||r.practice!==false||typeof r.startPos!=='boolean'||!['death','complete'].includes(r.end)||!Number.isFinite(r.timestamp)||r.timestamp*1000<project.created||!Number.isFinite(r.from)||!Number.isFinite(r.to)||r.from<0||r.to>100||r.to<r.from||typeof r.uid!=='string'||seen.has(r.uid))return false;
+    seen.add(r.uid);return true;
+  }).sort((a,b)=>b.timestamp-a.timestamp||a.uid.localeCompare(b.uid));
+  for(const t of project.tasks){
+    if(t.s!=='open'||t.custom||t.paid||t.autoReason||!Number.isInteger(t.autoBase)||t.n!==t.autoBase||!Number.isInteger(t.a)||!Number.isInteger(t.b)||t.a<0||t.b>100||t.b<=t.a)continue;
+    if(t.m==='learn'?(project.lpDone||t.n!==1||t.b-t.a>25):(t.m!=='cons'||!project.lpDone||project.cpDone||![5,6].includes(t.n)))continue;
+    const key=n=>project.key+'|'+t.m+'|'+t.a+'-'+t.b+'|'+n;
+    if(paid[key(t.n)])continue;
+    const credit=project.runs.reduce((n,r)=>n+(r.a<=t.a&&r.b>=t.b?Math.max(0,Number(r.c)||0):0),0);
+    // Compare modes separately; use only attempts starting at/before the target.
+    const windows=[false,true].map(mode=>recent.filter(r=>r.startPos===mode&&r.from<=t.a&&r.to>=t.a).slice(0,20)).filter(w=>w.length>=8).map(w=>({n:w.length,passes:w.filter(r=>r.to>=t.b&&(t.b!==100||r.end==='complete')).length}));
+    if(!windows.length)continue;
+    const hard=windows.some(w=>w.n-w.passes>=6&&w.passes/w.n<=.25);
+    const strong=windows.every(w=>w.passes/w.n>=.75);
+    let next=t.n,reason='';
+    if(hard&&credit===0&&t.n< (t.m==='learn'?2:6)){next++;reason='hard';}
+    else if(!hard&&strong&&t.m==='cons'&&t.n===6&&credit<5){next--;reason='strong';}
+    if(next===t.n||paid[key(next)])continue;
+    t.n=next;t.autoReason=reason;changed++;
+  }
+  return changed;
+}
+
 export function prepareBookings(db,profileId,snapshot){
   if(snapshot?.version!==3||snapshot.historySaved!==true)return {state:'diagnostic'};
   const owners=readLedger(db);
   const p=own(db?.profiles,profileId)?db.profiles[profileId]:null;
   if(!p||p.id!==profileId)return {state:'no-profile'};
   const capacity=ledgerLimit-Object.keys(owners).length;
-  const bookings=[];
+  const bookings=[],affectedLevels=new Set();
   const entries=readAttempts(db);
   let remaining=attemptLimit-Object.keys(entries).length,attemptsAdded=0,attemptsFull=false;
   let full=false;
   for(const run of snapshot.runs){
     if(own(entries,run?.uid)&&entries[run.uid].profileId!==profileId)continue;
     const observed=observeAttempt(run,p,owners,entries);
-    if(observed){if(remaining>0){entries[run.uid]=observed;remaining--;attemptsAdded++;}else attemptsFull=true;}
+    if(observed){if(remaining>0){entries[run.uid]=observed;remaining--;attemptsAdded++;affectedLevels.add(observed.levelId);}else attemptsFull=true;}
     const decision=planRun(run,p,p.train?.projects||{},owners);
     if(decision.state!=='eligible')continue;
     if(bookings.length>=capacity){full=true;continue;}
@@ -106,7 +135,7 @@ export function prepareBookings(db,profileId,snapshot){
   const draft=structuredClone(db);
   draft.connectReceipts={v:1,owners:{...owners}};
   if(attemptsAdded)draft.connectAttempts={v:1,entries:{...entries}};
-  return {state:'prepared',draft,bookings,full,attemptsAdded,attemptsFull};
+  return {state:'prepared',draft,bookings,full,attemptsAdded,attemptsFull,affectedLevels:[...affectedLevels]};
 }
 
 export function hotspotGoals(bins) {
