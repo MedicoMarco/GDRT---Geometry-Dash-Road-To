@@ -26,3 +26,9 @@ Profile und Trainingsfortschritte bleiben im Browser des Besuchers. Die Einstell
 ## Prüfumfang
 
 Funktionstests: native XP, ungültige XP, doppelte Abschlüsse, Levelschwellen, Profil-Backup, Trainingslängen, Questformeln und Freischaltung. Integrationstests mit den echten Quelldaten: eindeutige IDs, Original-XP und Startpos, Quest-Grenzen, Road-Generierung und Ansichten. Browserprüfung: Levelsuche, Road, Trainer mit Startpos, Quest-Sperre, Profilgraph sowie Layout bei 390 px Breite.
+
+## GDRT Connect – Vorschau (Entwicklungsbranch)
+
+`connect-preview.html` zeigt die lokale GD-Telemetrie des passenden GDRT-Connect-Prototyps. Im gleichen Browser und unter derselben Website-Origin kann ein vorhandenes GDRT-Profil ausdrücklich ausgewählt werden. Die Vorschau liest dessen Trainingsprojekte, ordnet Runs anhand der numerischen Level-ID zu und zeigt Ausschlussgründe an. Es werden keine Profile verändert, keine XP vergeben und keine Runs automatisch gebucht. Der Importplaner unterstützt die Prüfung einer späteren profilübergreifenden ID-Buchführung; ein persistenter Buchungsnachweis ist noch nicht implementiert.
+
+Tests: `node --test connect-preview.test.mjs connect-training.test.mjs`. Native Windows- und Eclipse-Laufzeittests bleiben Freigabevoraussetzungen. Die Vorschau ist nicht veröffentlicht.
