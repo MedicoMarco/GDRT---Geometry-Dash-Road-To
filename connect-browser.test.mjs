@@ -180,6 +180,7 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   await ready(page);
   await page.locator('nav [data-t="train"]').click();
   await page.locator('#connectStatus').getByText('Verbunden · Live',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Live-Ansicht öffnen'}).click();
   await remembered.getByText('Verbunden · Live',{exact:true}).waitFor();
   assert.equal(await remembered.locator('#book').isChecked(),false);
   assert.match(await page.locator('#connectBooking').textContent(),/Buchung aus/);
