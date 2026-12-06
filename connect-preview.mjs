@@ -6,24 +6,27 @@ export function decodeSnapshot(value) {
       !pct(value.percent) || typeof value.active !== 'boolean' ||
       typeof value.practice !== 'boolean' || typeof value.startPos !== 'boolean' ||
       !Array.isArray(value.runs) || value.runs.length > 100) throw Error('Ungültiges Protokoll');
+  const reported = v => ['clear','assisted'].includes(v) ? v : 'unknown';
   const runs = value.runs.map(r => {
     if (!r || !id(r.levelId) || !pct(r.from) || !pct(r.to) || r.from > r.to ||
         !['death','reset','complete','quit','mode'].includes(r.end)) throw Error('Ungültiger Run');
-    return {levelId:r.levelId,from:r.from,to:r.to,end:r.end,integrity:'unknown'};
+    return {levelId:r.levelId,from:r.from,to:r.to,end:r.end,reportedIntegrity:reported(r.integrity),integrity:'unknown'};
   });
   return {active:value.active,levelId:value.levelId,percent:value.percent,
-    practice:value.practice,startPos:value.startPos,runs,integrity:'unknown'};
+    practice:value.practice,startPos:value.startPos,runs,reportedIntegrity:reported(value.integrity),integrity:'unknown'};
 }
 if (typeof document !== 'undefined') {
   const el = id => document.getElementById(id);
   let generation = 0, controller = null, timer = null;
   const stop = () => { ++generation; clearTimeout(timer); controller?.abort(); controller=null; };
+  const report = v => ({clear:'Keine Auffälligkeit gemeldet',assisted:'Cheat erkannt',unknown:'Status unbekannt'}[v] || 'Status unbekannt');
   const display = s => {
     el('level').textContent = s.active ? 'Level #'+s.levelId : 'Kein aktives Level';
     el('detail').textContent = s.active ? (s.practice?'Practice':'Classic')+(s.startPos?' · StartPos':'') : 'GD verbunden';
     el('progress').value = s.active?s.percent:0;
     el('percent').textContent = s.active?s.percent.toFixed(2)+' %':'–';
-    el('runs').textContent = s.runs.slice().reverse().map(r=>'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · ungeprüft').join('\n')||'–';
+    el('integrity').textContent = 'Eclipse/GD: '+report(s.reportedIntegrity)+' · Wertung nicht freigegeben';
+    el('runs').textContent = s.runs.slice().reverse().map(r=>'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r.reportedIntegrity)+' · ungeprüft').join('\n')||'–';
   };
   el('disconnect').onclick = () => {stop();el('state').textContent='Getrennt';el('token').value='';};
   el('connect').onclick = () => {
