@@ -1,5 +1,12 @@
 name: Connect preview tests
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'connect-*.mjs'
+      - 'connect-preview.html'
+      - 'index.html'
+      - '.github/workflows/connect-preview.yml'
   pull_request:
   workflow_dispatch:
 permissions:
