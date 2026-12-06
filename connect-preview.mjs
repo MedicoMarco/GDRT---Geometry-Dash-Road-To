@@ -1,5 +1,6 @@
 import {planSnapshot} from './connect-training.mjs';
 import {readLedger} from './connect-receipts.mjs';
+import {forgetPairing,loadPairing,savePairing,validPairingCode} from './connect-pairing.mjs';
 // Versions 1 and 2 provide diagnostics. Eligibility starts with version 3.
 export function decodeSnapshot(value) {
   const pct = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100;
@@ -29,7 +30,7 @@ export function decodeSnapshot(value) {
       levelId:r.levelId,from:r.from,to:r.to,end:r.end,reportedIntegrity:integrity,integrity:'unknown',
       eligible:value.version===3&&r.eligible&&value.historySaved};
   });
-  return {version:value.version,historySaved:durable?value.historySaved:null,active:value.active,levelId:value.levelId,percent:value.percent,
+  return {version:value.version,persistentPairing:value.version===3&&value.persistentPairing===true,historySaved:durable?value.historySaved:null,active:value.active,levelId:value.levelId,percent:value.percent,
     practice:value.practice,startPos:value.startPos,runs,reportedIntegrity:reported(value.integrity),integrity:'unknown'};
 }
 if (typeof document !== 'undefined') {
@@ -121,13 +122,26 @@ if (typeof document !== 'undefined') {
     }
   };
   el('disconnect').onclick = () => {stop();stopBooking();latest=null;el('state').textContent='Getrennt';el('token').value='';};
+  el('forget').onclick=async()=>{
+    el('disconnect').onclick();
+    el('remember').checked=false;
+    try{
+      await forgetPairing();
+      el('forget').hidden=true;
+      el('pairingState').textContent='Kopplung entfernt.';
+    }catch{el('pairingState').textContent='Gespeicherte Kopplung konnte nicht entfernt werden.';}
+  };
   el('connect').onclick = () => {
+    const token=el('token').value.trim();
+    if (!validPairingCode(token)) {el('state').textContent='Ungültiger Kopplungscode (64 Hex-Zeichen erwartet)';return;}
+    el('token').value='';
+    startConnecting(token,el('remember').checked);
+  };
+  function startConnecting(token,remember=false){
     stop();
     stopBooking();
-    const token=el('token').value.trim();
-    if (!/^[a-f0-9]{64}$/.test(token)) {el('state').textContent='Ungültiger Kopplungscode (64 Hex-Zeichen erwartet)';return;}
-    el('token').value='';
     const current=generation;
+    let checkRemember=remember;
     let delay=500;
     async function poll() {
       if (current!==generation) return;
@@ -139,11 +153,28 @@ if (typeof document !== 'undefined') {
         if(response.status===401){
           stop();stopBooking();latest=null;
           el('state').textContent='Kopplung abgelaufen. Füge den aktuellen Code aus Geometry Dash ein.';
+          const stopped=generation;
+          forgetPairing(token).then(loadPairing).then(saved=>{
+            if(stopped!==generation)return;
+            el('forget').hidden=!saved;
+            if(!saved)el('pairingState').textContent='';
+          }).catch(()=>{});
           return;
         }
         if (!response.ok) throw Error('HTTP '+response.status);
         const snapshot=decodeSnapshot(await response.json());
         if(current!==generation)return;
+        if(checkRemember){
+          checkRemember=false;
+          if(!snapshot.persistentPairing)el('pairingState').textContent='Für eine dauerhafte Kopplung brauchst du Connect v0.1.5.';
+          else savePairing(token).then(()=>{
+            if(current!==generation)return;
+            el('forget').hidden=false;
+            el('pairingState').textContent='Kopplung auf diesem Browser gespeichert.';
+          }).catch(()=>{
+            if(current===generation)el('pairingState').textContent='Dieser Browser konnte die Kopplung nicht speichern.';
+          });
+        }
         if(host&&snapshot.version===3&&!booking&&!bookingPending)el('book').disabled=false;
         if(booking){
           const result=host.book(window,snapshot);
@@ -168,6 +199,13 @@ if (typeof document !== 'undefined') {
       }
     }
     el('state').textContent='Verbindung wird aufgebaut';poll();
-  };
+  }
+  loadPairing().then(token=>{
+    if(!token||generation!==0)return;
+    el('remember').checked=true;
+    el('forget').hidden=false;
+    el('pairingState').textContent='Gespeicherte Kopplung';
+    startConnecting(token);
+  }).catch(()=>{});
   window.addEventListener('pagehide',()=>{stop();stopBooking();});
 }
