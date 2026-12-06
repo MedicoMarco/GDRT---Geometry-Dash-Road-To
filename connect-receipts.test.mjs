@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mergeLedgers, prepareBookings, readLedger, attemptsFor, deathHeatmap, readAttempts, heatmapHtml} from './connect-receipts.mjs';
+import {mergeLedgers, prepareBookings, readLedger, attemptsFor, deathHeatmap, readAttempts, heatmapHtml, hotspotGoals} from './connect-receipts.mjs';
 
 const run={uid:'0123456789abcdef0123456789abcdef',levelId:123,timestamp:1796550000,
   from:20,to:80,practice:true,startPos:true,end:'death',reportedIntegrity:'clear',eligible:true};
@@ -101,4 +101,27 @@ test('heatmap displays missing data, mode separation and sample confidence',()=>
   assert.match(markup,/0–5 %: 1 Tode \/ 1 erreicht · 100 % · kleine Stichprobe/);
   assert.match(markup,/5–10 %: 0 Tode \/ 0 erreicht · keine Daten/);
   assert.match(heatmapHtml(data,'p2',123),/0 beobachtete Attempts/);
+});
+
+test('hotspot recommendations reject sparse and weak evidence',()=>{
+  const bin=(from,reached,deaths)=>({from,to:from+5,reached,deaths});
+  assert.deepEqual(hotspotGoals([bin(30,7,7),bin(70,20,2),bin(40,20,21)]),[]);
+});
+test('recommendations are bounded and non-overlapping at level edges',()=>{
+  const bin=(from,reached,deaths)=>({from,to:from+5,reached,deaths});
+  const goals=hotspotGoals([bin(0,10,9),bin(5,12,10),bin(95,20,18)]);
+  assert.deepEqual(goals.map(g=>[g.from,g.to]),[[85,100],[0,15]]);
+  assert.ok(goals.every(g=>g.to-g.from===15&&g.from>=0&&g.to<=100));
+});
+test('recommendations use the selected profile, level and mode without changing goals',()=>{
+  const runs=Array.from({length:10},(_,i)=>({...run,uid:i.toString(16).padStart(32,'0'),from:0,to:42,practice:false,startPos:false}));
+  const data=prepareBookings(db,'p1',snapshot(runs)).draft;
+  const before=JSON.stringify(data);
+  const markup=heatmapHtml(data,'p1',123);
+  assert.match(markup,/35–50 %/);
+  assert.match(markup,/Schwachstelle 40–45 %/);
+  assert.equal((markup.match(/Empfohlene Lernruns/g)||[]).length,1);
+  assert.doesNotMatch(heatmapHtml(data,'p2',123),/Empfohlene Lernruns/);
+  assert.doesNotMatch(heatmapHtml(data,'p1',124),/Empfohlene Lernruns/);
+  assert.equal(JSON.stringify(data),before);
 });
