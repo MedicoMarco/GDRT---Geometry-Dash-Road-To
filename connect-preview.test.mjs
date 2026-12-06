@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decodeSnapshot} from './connect-preview.mjs';
+import {decodeSnapshot,decodeReasons,integrityReport} from './connect-preview.mjs';
 const base={version:1,active:true,levelId:123,percent:37.5,practice:true,startPos:true,runs:[{levelId:123,from:20,to:37.5,end:'death',integrity:'clean'}]};
 test('accept valid snapshot but never award integrity',()=>{const v=decodeSnapshot(base);assert.equal(v.percent,37.5);assert.equal(v.integrity,'unknown');assert.equal(v.runs[0].integrity,'unknown');});
 test('reject invalid version, progress, and runs',()=>{for(const bad of [{version:99},{percent:Infinity},{percent:-1},{levelId:'123'},{runs:[{levelId:123,from:80,to:20,end:'death'}]},{runs:Array(101).fill(base.runs[0])}])assert.throws(()=>decodeSnapshot({...base,...bad}));});
@@ -30,4 +30,20 @@ test('only v3 can explicitly offer a persistent pairing code',()=>{
   const v3={...durable,version:3,runs:[]};
   assert.equal(decodeSnapshot({...v3,persistentPairing:'true'}).persistentPairing,false);
   assert.equal(decodeSnapshot({...v3,persistentPairing:true}).persistentPairing,true);
+});
+
+test('v0.1.6 diagnoses all reported causes without changing booking eligibility',()=>{
+ const candidate={...durableRun,integrity:'assisted',eligible:false,integrityReasons:5};
+ const snapshot=decodeSnapshot({...durable,version:3,integrity:'assisted',integrityReasons:37,runs:[candidate]});
+ assert.deepEqual(snapshot.runs[0].integrityReasons,['Eclipse: aktiver Cheat','GD: m_ignoreDamage']);
+ assert.equal(snapshot.integrityReasons.length,3);
+ assert.match(integrityReport(snapshot.reportedIntegrity,snapshot.integrityReasons),/Spielgeschwindigkeit/);
+ assert.equal(snapshot.runs[0].eligible,false);
+ assert.equal(snapshot.integrity,'unknown');
+ assert.equal(decodeSnapshot(durable).integrityReasons,null);
+ for(const invalid of [-1,-2,2048,'4',null,undefined,1.2])assert.equal(decodeReasons(invalid),null);
+ assert.deepEqual(decodeReasons(0),[]);
+ assert.equal(decodeReasons(2047).length,11);
+ assert.match(integrityReport('assisted',null),/Keine Detaildiagnose/);
+ assert.match(integrityReport('unknown',decodeReasons(128)),/Eclipse nicht geladen/);
 });

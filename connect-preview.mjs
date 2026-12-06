@@ -2,6 +2,22 @@ import {planSnapshot} from './connect-training.mjs';
 import {readLedger} from './connect-receipts.mjs';
 import {forgetPairing,loadPairing,savePairing,validPairingCode} from './connect-pairing.mjs';
 // Versions 1 and 2 provide diagnostics. Eligibility starts with version 3.
+const reasonLabels=['Eclipse: aktiver Cheat','Eclipse: Versuch als Cheat markiert',
+  'GD: m_ignoreDamage','GD: m_isIgnoreDamageEnabled','GD: Replay',
+  'GD: Spielgeschwindigkeit abweichend/ungültig','GD: Scheduler nicht verfügbar',
+  'Eclipse nicht geladen','Eclipse-Version nicht unterstützt','Eclipse-API nicht verfügbar',
+  'GD: Practice-Modus gewechselt'];
+export function decodeReasons(mask){
+  if(!Number.isInteger(mask)||mask<0||mask>2047)return null;
+  return reasonLabels.filter((_,index)=>Boolean(mask&(1<<index)));
+}
+export function integrityReport(status,reasons){
+  const summary=({clear:'Keine Auffälligkeit gemeldet',assisted:'Cheat erkannt',unknown:'Status unbekannt'})[status]||'Status unbekannt';
+  if(reasons?.length)return summary+' · '+reasons.join(' · ');
+  if(reasons===null&&status!=='clear')return summary+' · Keine Detaildiagnose (ältere Mod/Run)';
+  if(status!=='clear')return summary+' · Kein konkreter Auslöser übermittelt';
+  return summary;
+}
 export function decodeSnapshot(value) {
   const pct = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100;
   const id = n => Number.isSafeInteger(n) && n >= 0;
@@ -27,11 +43,11 @@ export function decodeSnapshot(value) {
         (r.eligible&&(integrity!=='clear'||!['death','complete'].includes(r.end))))) throw Error('Ungültiger Wertungsstatus');
     return {uid:durable?r.uid:null,timestamp:durable?r.timestamp:null,
       practice:durable?r.practice:null,startPos:durable?r.startPos:null,
-      levelId:r.levelId,from:r.from,to:r.to,end:r.end,reportedIntegrity:integrity,integrity:'unknown',
+      levelId:r.levelId,from:r.from,to:r.to,end:r.end,reportedIntegrity:integrity,integrityReasons:decodeReasons(r.integrityReasons),integrity:'unknown',
       eligible:value.version===3&&r.eligible&&value.historySaved};
   });
   return {version:value.version,persistentPairing:value.version===3&&value.persistentPairing===true,historySaved:durable?value.historySaved:null,active:value.active,levelId:value.levelId,percent:value.percent,
-    practice:value.practice,startPos:value.startPos,runs,reportedIntegrity:reported(value.integrity),integrity:'unknown'};
+    practice:value.practice,startPos:value.startPos,runs,reportedIntegrity:reported(value.integrity),integrityReasons:decodeReasons(value.integrityReasons),integrity:'unknown'};
 }
 if (typeof document !== 'undefined') {
   const el = id => document.getElementById(id);
@@ -78,7 +94,7 @@ if (typeof document !== 'undefined') {
     return result;
   }
   const stop = () => { ++generation; clearTimeout(timer); controller?.abort(); controller=null; };
-  const report = v => ({clear:'Keine Auffälligkeit gemeldet',assisted:'Cheat erkannt',unknown:'Status unbekannt'}[v] || 'Status unbekannt');
+  const report = r => integrityReport(r.reportedIntegrity,r.integrityReasons);
   let connectionStatus='Getrennt';
   function updateConnection(message,snapshot=null,last=null){
     connectionStatus=message;
@@ -92,14 +108,14 @@ if (typeof document !== 'undefined') {
     el('detail').textContent = s.active ? (s.practice?'Practice':'Classic')+(s.startPos?' · StartPos':'') : 'GD verbunden';
     el('progress').value = s.active?s.percent:0;
     el('percent').textContent = s.active?s.percent.toFixed(2)+' %':'–';
-    el('integrity').textContent = 'Eclipse/GD: '+report(s.reportedIntegrity);
+    el('integrity').textContent = 'Eclipse/GD: '+report(s);
     el('history').textContent = s.historySaved===true ? 'Lokale Historie: gespeichert · '+s.runs.length+' / 500' : s.historySaved===false?'Lokale Historie: Speicherfehler – GD-Log prüfen':'Ältere Mod-Version · nur RAM';
-    el('runs').textContent = planned.slice().reverse().map(({run:r,decision:d})=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r.reportedIntegrity)+' · '+(labels[d.state]||'Ungeprüft')).join('\n')||'–';
+    el('runs').textContent = planned.slice().reverse().map(({run:r,decision:d})=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r)+' · '+(labels[d.state]||'Ungeprüft')).join('\n')||'–';
     const last=planned.findLast(({run})=>run.end==='death'||run.end==='complete');
     updateConnection(connectionStatus,s,last&&{
       range:last.run.from.toLocaleString('de-DE',{maximumFractionDigits:1})+'–'+
         last.run.to.toLocaleString('de-DE',{maximumFractionDigits:1})+' %',
-      result:labels[last.decision.state]||'Ungeprüft'
+      result:['assisted','unknown'].includes(last.decision.state)?report(last.run):(labels[last.decision.state]||'Ungeprüft')
     });
   };
   function stopBooking(){
