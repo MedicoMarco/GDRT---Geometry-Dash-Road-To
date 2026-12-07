@@ -1216,7 +1216,7 @@ function logRun(a,b,c){const pr=PR();if(!pr||pr.paused)return{err:"Training ist 
 function applyTrainingRun(pr,record){
  pr.runs.push(record);if(pr.runs.length>1500)pr.runs.shift();
  const out={xp:0,done:0,goals:[],got:[],phase:null,full:record.a===0&&record.b===100};
- if(out.full&&!record.practice&&!record.startPos){finishTrainingProject(pr);out.phase="Level abgeschlossen";return out}
+ if(out.full&&!record.practice&&!record.startPos){out.xp+=evalTasks(pr,out);phase(pr,out);finishTrainingProject(pr);out.phase="Level abgeschlossen";return out}
  out.xp+=evalTasks(pr,out);phase(pr,out);return out;
 }
 const findProj=l=>lk(l) in TR().projects?lk(l):("n"+l.n.toLowerCase()) in TR().projects?"n"+l.n.toLowerCase():null;
@@ -1500,7 +1500,7 @@ function renderTrain(){let migrated=false;for(const p of projs())if(gdrtMigrateT
  const list=trOverview(pr);
  const pick=`<div class="box"><h3 style="margin-top:0">${pr?"Anderes Level trainieren":"Level zum Training wählen"}</h3><div class="ac" id="trAdd"></div><p class="note">Du kannst jedes Level aus der Datenbank wählen oder in der Road über „Training“ eines übernehmen. Fortschritte bleiben je Level gespeichert.</p></div>`;
  if(!pr){$("trC").innerHTML=list+pick;AC($("trAdd"),"Demon suchen …",i=>startTraining(L[i]));return}
- if(pr.cpDone&&pr.tasks.some(t=>t.a===0&&t.b===100&&t.s==="done")){const level=byKey(pr.key);$("trC").innerHTML=list+'<div class="box" style="text-align:center"><h2>100 % · Level geschafft!</h2><p class="note">Keine weiteren Pflicht-Runs. Deine bisherigen Runs bleiben gespeichert.</p>'+(level?'<div class="th" style="height:140px;max-width:320px;margin:auto;position:relative;overflow:hidden">'+cover(level,"t")+thumb(level)+'</div>':"")+'<details style="margin-top:16px;text-align:left"><summary>Run-Historie ('+pr.runs.length+')</summary>'+pr.runs.slice().reverse().map(r=>'<p class="note">'+r.a+'–'+r.b+' % ×'+r.c+'</p>').join("")+'</details></div>'+pick;AC($("trAdd"),"Demon suchen …",i=>startTraining(L[i]));return}
+ if(pr.cpDone&&pr.tasks.some(t=>t.a===0&&t.b===100&&t.s==="done")){const level=byKey(pr.key);$("trC").innerHTML=list+'<div class="box" style="text-align:center"><h2>100 % · Level geschafft!</h2><p class="note">Keine weiteren Pflicht-Runs. Deine bisherigen Runs bleiben gespeichert.</p>'+(level?'<div class="th" style="height:140px;max-width:320px;margin:auto;position:relative;overflow:hidden">'+cover(level,"t")+thumb(level)+'</div>':"")+'<details style="margin-top:16px;text-align:left"><summary>Run-Historie ('+pr.runs.length+')</summary>'+pr.runs.slice().reverse().map(r=>'<p class="note">'+r.a+'–'+r.b+' % ×'+r.c+'</p>').join("")+'</details></div>'+gdrtEvidenceHtml(pr,gdrtLearningPlanFor(pr))+gdrtHeatmapHtml(pr)+pick;AC($("trAdd"),"Demon suchen …",i=>startTraining(L[i]));return}
  const expanded=$("sectionAnalysis")?.dataset.project===pr.key?["learningPlanPreview","trainingMarkers"].filter(id=>$(id)?.open):[];
  const l=byKey(pr.key),m=pr.mode,plan=gdrtLearningPlanFor(pr),cs=consScore(pr),lt=pr.tasks.filter(t=>t.m=="learn"&&!t.optional),open=lt.filter(t=>t.s=="open"),best0=Math.max(0,...pr.runs.filter(r=>r.a==0).map(r=>r.b)),longest=Math.max(0,...pr.runs.map(r=>r.b-r.a));
  const sk=l?tagsOf(l).map(x=>`<span class="tg sc gddp">${esc(x.t)}</span>`).join(""):"";
@@ -2018,6 +2018,7 @@ window.gdrtConnect={
     const project=P.train.projects[key];
     migrate(project);
     gdrtMigrateTraining(project);
+    if(project.cpDone&&project.tasks.some(t=>t.a===0&&t.b===100&&t.s==="done"))continue;
     const result=applyTrainingRun(project,record);
     connectReceipts.attachSessionGoals(draft,record.connectUid,result.goals);
     earned.push(...checkAch(false));
