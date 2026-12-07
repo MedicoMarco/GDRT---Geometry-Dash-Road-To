@@ -13,6 +13,7 @@ export function planRun(run, profile, projects, owners) {
   const key='g'+run.levelId, project=own(projects,key)?projects[key]:null;
   if(!project || project.key!==key)return {state:'untracked'};
   if(project.paused||project.arch)return {state:'paused'};
+  if(project.cpDone&&Array.isArray(project.tasks)&&project.tasks.some(t=>t.a===0&&t.b===100&&t.s==='done'))return {state:'completed-training'};
   if(!Number.isFinite(project.created)||project.created<=0||run.timestamp*1000<project.created)return {state:'before-training'};
   if(run.reportedIntegrity==='assisted')return {state:'assisted'};
   if(run.reportedIntegrity!=='clear')return {state:'unknown'};
