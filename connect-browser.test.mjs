@@ -313,6 +313,14 @@ test('commit verified level clears, show measured stats and protect a locked Har
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('gdprofiles')).profiles.p1.done.g13519);
   assert.deepEqual(Object.keys((await saved()).done).sort(),['g10109','g13519']);
   assert.equal((await saved()).hard,'g10109');
+  assert.equal((await saved()).train.projects.g10109.cpDone,1);
+  assert.ok((await saved()).train.projects.g10109.tasks.every(t=>t.s!=='open'));
+  for(let i=0;i<2;i++){
+    const celebration=page.locator('dialog.gdrt-clear[open]');
+    await celebration.waitFor();
+    assert.equal(await celebration.locator('.clear-confetti i').count(),72);
+    await celebration.getByRole('button',{name:'Weiter'}).click();
+  }
   await page.locator('#sectionAnalysis').getByText(/Connect-Gamemodes/).waitFor();
   await page.locator('#sectionAnalysis').getByText(/Beobachtete Gamemode-Wechsel/).click();
   await page.locator('#sectionAnalysis details[open]').getByText('Wave',{exact:true}).waitFor();
@@ -326,13 +334,14 @@ test('commit verified level clears, show measured stats and protect a locked Har
   await page.getByText(/Automatische Session-Auswertung/).waitFor();
   await page.locator('#performanceCenter details summary').first().click();
   await page.getByText(/42 s \(1\/1 Attempts gemessen\)/).waitFor();
-  await page.getByText(/Erfasste Ziele · 2/).waitFor();
+  await page.getByText(/Erfasste Ziele · 3/).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
   await page.locator('#lockCurrentHardest').check();
   runs=[...runs,run('d',{levelId:74449,to:100,end:'complete'})];
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('gdprofiles')).profiles.p1.done.g74449);
   const locked=await saved();
   assert.equal(locked.hard,'g10109');
+  await page.locator('dialog.gdrt-clear[open]').getByRole('button',{name:'Weiter'}).click();
 
   await page.locator('#autoLevelClear').uncheck();
   runs=[...runs,run('f',{levelId:113790,to:100,end:'complete'})];
