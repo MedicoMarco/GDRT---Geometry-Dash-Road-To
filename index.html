@@ -193,6 +193,8 @@ label{color:var(--ui-muted);font-size:12px;letter-spacing:.025em;text-transform:
 @media(max-width:850px){.app-nav button{font-size:11px;padding-inline:5px}.app-nav button .ui-icon{width:15px;height:15px}.home-panel{padding:16px}}
 @media(max-width:720px){.app-nav{position:fixed;inset:auto 0 0;gap:3px;margin:0;padding:5px 7px calc(5px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;z-index:40}.app-nav .nav-more{display:flex;width:20%;flex:none}.app-nav button{flex-direction:column;gap:3px;padding:5px 2px;min-height:48px;font-size:10px}.app-nav button .ui-icon{width:19px;height:19px}.nav-secondary{display:none;position:absolute;right:10px;bottom:calc(100% + 8px);width:min(230px,calc(100vw - 20px));padding:6px;flex-direction:column;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-surface);box-shadow:0 10px 35px var(--sh2)}.app-nav[data-open] .nav-secondary{display:flex}.nav-secondary button{flex-direction:row;justify-content:flex-start;gap:10px;font-size:14px;padding-inline:10px}.w{padding-bottom:98px}.home-body{grid-template-columns:1fr;grid-template-areas:"training" "chart" "road"}.home-hero{min-height:170px}.home-hero-art{right:-2%;bottom:-14%;width:48%}}
 @media(max-width:460px){.w{padding-inline:13px}.home-hero{flex-direction:column;align-items:flex-start;justify-content:center;gap:15px;padding:20px}.home-hero h1{margin:7px 0 9px}.home-status{padding:5px 9px}.home-metrics{gap:7px}.home-metric{padding:9px;min-height:92px;flex-direction:column;align-items:flex-start;gap:5px}.home-metric .home-mark{width:25px;height:25px;border-radius:8px}.home-metric .ui-icon{width:15px;height:15px}.home-metric span:not(.home-mark){font-size:10.5px}.home-metric strong{font-size:24px}.home-chart-blank{min-height:172px}.home-chart-plot{height:178px;min-height:178px}}
+</style><style>
+.gdrt-clear{border:0;background:transparent;color:#fff;padding:0;max-width:min(94vw,740px);width:740px;overflow:visible;text-align:center}.gdrt-clear::backdrop{background:rgba(5,8,20,.78);backdrop-filter:blur(7px)}.clear-panel{position:relative;overflow:hidden;padding:clamp(20px,4vw,36px);border:2px solid #8ef5ce;border-radius:26px;background:radial-gradient(ellipse at 50% 0%,#235b67,#131c35 60%);box-shadow:0 0 75px #3de8bd55,0 20px 70px #0009;animation:clear-in .65s cubic-bezier(.15,.85,.25,1.15) both}.gdrt-clear.hardest .clear-panel{border-color:#ffcd62;background:radial-gradient(ellipse at 50% 0%,#65451c,#221b3e 62%);box-shadow:0 0 100px #ffc45b55,0 20px 70px #0009}.clear-kicker{position:relative;color:#a6ffe5;font-size:clamp(22px,6vw,46px);font-weight:950;letter-spacing:.06em;text-shadow:0 4px 20px #0008;margin:0 0 14px}.hardest .clear-kicker{color:#ffdc84;font-size:clamp(24px,6.5vw,53px)}.clear-picture{position:relative;isolation:isolate;width:min(100%,480px);aspect-ratio:16/9;overflow:hidden;border:2px solid #ffffff55;border-radius:14px;margin:0 auto 15px;background:#1a2038}.clear-picture svg{width:100%;height:100%}.clear-pct{position:absolute;z-index:2;inset:auto 0 8px;font-size:clamp(24px,6vw,48px);font-weight:950;color:white;text-shadow:0 3px 12px #000,0 0 20px #000}.clear-name{position:relative;margin:0;font-size:clamp(22px,4vw,34px);overflow-wrap:anywhere}.clear-sub{position:relative;color:#c7d7e8;margin:8px 0 20px}.clear-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}.clear-confetti i{position:absolute;top:-15px;left:var(--x);width:var(--w);height:var(--h);background:var(--c);animation:clear-fall var(--t) var(--delay) linear both;border-radius:2px}.clear-rays{position:absolute;inset:-70%;background:repeating-conic-gradient(from 0deg,#ffcb4e12 0deg 8deg,transparent 8deg 26deg);animation:clear-spin 22s linear infinite;pointer-events:none}.clear-timer{height:4px;background:#ffffff25;position:relative;border-radius:99px;overflow:hidden;margin-top:16px}.clear-timer i{display:block;height:100%;background:#90fbd8;transform-origin:left;animation:clear-timer var(--duration) linear forwards}.hardest .clear-timer i{background:#ffcb60}@keyframes clear-timer{to{transform:scaleX(0)}}@keyframes clear-in{from{opacity:0;transform:scale(.76) translateY(28px)}to{opacity:1;transform:none}}@keyframes clear-fall{0%{opacity:0;transform:translate(0,-20px) rotate(0)}8%{opacity:1}90%{opacity:1}100%{opacity:0;transform:translate(var(--drift),min(80vh,620px)) rotate(var(--spin))}}@keyframes clear-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.clear-confetti,.clear-rays{display:none}.clear-panel,.clear-timer i{animation:none}}@media(max-height:600px){.clear-picture{max-height:29vh;width:auto}.gdrt-clear .clear-panel{padding:14px}}
 </style></head><body><div class="w">
 <svg class="ui-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
  <symbol id="ui-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></symbol>
@@ -902,8 +904,23 @@ function finishActiveRoad(deferred=false){
  if(!deferred){route.fin=1;save()}
  return true;
 }
-function feedback(r,l){if(!r){toast("Eintrag aktualisiert.");}else{let m=`<b>${esc(l.n)}</b> geschafft: +${r.xp} XP`;if(r.bonus)m+=` · Neues Hardest! +${r.bonus} XP`;if(r.road)m+=" · Road abgeschlossen!";if(r.lv)m+=` · Level ${r.lv}!`;toast(m);if(P.hard==r.k&&!S.route){S.a=l.id;save();drawSel()}}
+function feedback(r,l){if(!r){toast("Eintrag aktualisiert.");}else{let m=`<b>${esc(l.n)}</b> geschafft: +${r.xp} XP`;if(r.bonus)m+=` · Neues Hardest! +${r.bonus} XP`;if(r.road)m+=" · Road abgeschlossen!";if(r.lv)m+=` · Level ${r.lv}!`;toast(m);showLevelCelebration(l,r);if(P.hard==r.k&&!S.route){S.a=l.id;save();drawSel()}}
  render();if(!$("prof").classList.contains("hid"))renderProf()}
+const clearQueue=[];let clearShowing=false;
+function showLevelCelebration(l,result){
+ if(!l||!result||!window.__ready)return;
+ clearQueue.push({l,result});if(clearShowing)return;nextClearCelebration();
+}
+function nextClearCelebration(){
+ const item=clearQueue.shift();if(!item){clearShowing=false;return}
+ clearShowing=true;const {l,result}=item,hard=!!result.hard,ms=hard?10000:5000;
+ const d=document.createElement("dialog");d.className="gdrt-clear"+(hard?" hardest":"");d.setAttribute("aria-label",hard?"Neuer Hardest":"Level geschafft");
+ const colors=["#9affc7","#ffce66","#ff7fa6","#9ca8ff","#49d9ff","#fff"];
+ let bits="";for(let i=0;i<(hard?180:72);i++){const wave=hard?Math.floor(i/60):0;bits+='<i style="--x:'+(i*73%100)+'%;--w:'+(4+i%6)+'px;--h:'+(7+i%9)+'px;--c:'+colors[i%colors.length]+';--t:'+(2.2+i%13*.12)+'s;--delay:'+(wave*2.15+i%11*.09)+'s;--drift:'+((i*41%220)-110)+'px;--spin:'+(360+i%5*180)+'deg"></i>'}
+ d.innerHTML='<div class="clear-panel">'+(hard?'<div class="clear-rays"></div>':'')+'<div class="clear-confetti" aria-hidden="true">'+bits+'</div><p class="clear-kicker">'+(hard?'NEW HARDEST!':'LEVEL COMPLETE!')+'</p><div class="clear-picture">'+cover(l,"clear")+thumb(l)+'<strong class="clear-pct">100%</strong></div><h2 class="clear-name">'+esc(l.n)+'</h2><p class="clear-sub">'+(hard?'Neuer persönlicher Rekord · ':'')+'+'+(result.xp+(result.bonus||0))+' XP'+(result.road?' · Road abgeschlossen':'')+'</p><button class="lk" autofocus>Weiter</button><div class="clear-timer" aria-hidden="true" style="--duration:'+ms+'ms"><i></i></div></div>';
+ document.body.append(d);let timer;d.addEventListener("close",()=>{clearTimeout(timer);d.remove();nextClearCelebration()},{once:true});d.querySelector("button").onclick=()=>d.close();
+ try{d.showModal();timer=setTimeout(()=>d.close(),ms)}catch{d.remove();nextClearCelebration()}
+}
 function askDone(l){const o=P.done[findDone(l)]||{},ed=!!findDone(l);
  const f=(id,lab,val,t,ex)=>`<label>${lab}</label><input id="${id}" class="inp" type="${t}" value="${esc(val)}" ${ex||""} style="width:100%">`;
  $("dlg2").innerHTML=`<div class="fm" style="padding:18px"><h3 style="margin:0 0 4px">${ed?"Eintrag bearbeiten":"Demon geschafft?"}</h3><p class="note" style="margin:0 0 12px"><b>${esc(l.n)}</b> · ${ed?"bereits registriert, keine zusätzlichen XP":"+"+xpFor(l)+" XP"}</p>${qctxHtml(l)}
@@ -1102,7 +1119,7 @@ function gdrtLearningPlanFor(pr){
  return {...gdrtLearningPlan(pr.marks,pr.hard,hotspots,byKey(pr.key)?.len,transitions),hotspots,transitions,modeSegments,attempts};
 }
 const red=(pr,m,a,b)=>pr.tasks.some(t=>t.m==m&&((Math.abs(t.a-a)<=8&&Math.abs(t.b-b)<=8)||(t.a<=a&&t.b>=b&&(b-a)/(t.b-t.a)>.85)||(a<=t.a&&b>=t.b&&(t.b-t.a)/(b-a)>.85)));
-function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<5||(m==="learn"&&b-a>25))return null;if(a===0&&b===100){if(pr.tasks.some(t=>t.a===0&&t.b===100))return null;n=1;desc="Finaler Full Clear"}if(!custom&&m==="cons"&&red(pr,m,a,b))return null;const t={id:uid(),m,a,b,desc,n,st,s:"open",custom:!!custom,paid:0,...(!custom?{autoBase:n}:{})};pr.tasks.push(t);return t}
+function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<5||(m==="learn"&&b-a>25))return null;if(a===0&&b===100){if(pr.tasks.some(t=>t.a===0&&t.b===100))return null;n=1;desc="Finaler Full Clear"}if(!custom&&m==="cons"&&!(a===0&&b===100)&&red(pr,m,a,b))return null;const t={id:uid(),m,a,b,desc,n,st,s:"open",custom:!!custom,paid:0,...(!custom?{autoBase:n}:{})};pr.tasks.push(t);return t}
 function gdrtApplyLearningPlan(pr,plan,paid){
  if(pr.lpDone||pr.paused||pr.arch)return false;
  const range=t=>t.a+"-"+t.b;
@@ -2008,7 +2025,7 @@ window.gdrtConnect={
     const level=byKey("g"+levelId);
     if(findDone(level))continue;
     const result=register(level,{at:new Date(timestamp*1000).toISOString().slice(0,10),note:"Von GDRT Connect bestätigt",connectConfirmedAt:timestamp},true);
-    if(result){finished.push(level);earned.push(...result.got)}
+    if(result){finished.push({level,result,timestamp});earned.push(...result.got)}
    }
    if(finished.length&&finishActiveRoad(true)){roadFinished=true;earned.push(...checkAch(false))}
    xp=totalXP()-before;
@@ -2018,7 +2035,7 @@ window.gdrtConnect={
   DB=draft;P=draft.profiles[original.id];
   try{
    if(roadFinished){S.route.fin=1;save()}
-   if(finished.length){for(const level of finished)qOnDone(level);render()}
+   if(finished.length){for(const {level,result,timestamp} of finished){qOnDone(level);if(Date.now()-timestamp*1000<=60000&&timestamp*1000<=Date.now()+5000)showLevelCelebration(level,result)}render()}
    if(earned.length)announce(earned);
    qSweep();
    if(!$("train").classList.contains("hid"))renderTrain();
