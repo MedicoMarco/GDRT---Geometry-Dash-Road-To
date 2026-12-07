@@ -193,6 +193,8 @@ label{color:var(--ui-muted);font-size:12px;letter-spacing:.025em;text-transform:
 @media(max-width:850px){.app-nav button{font-size:11px;padding-inline:5px}.app-nav button .ui-icon{width:15px;height:15px}.home-panel{padding:16px}}
 @media(max-width:720px){.app-nav{position:fixed;inset:auto 0 0;gap:3px;margin:0;padding:5px 7px calc(5px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;z-index:40}.app-nav .nav-more{display:flex;width:20%;flex:none}.app-nav button{flex-direction:column;gap:3px;padding:5px 2px;min-height:48px;font-size:10px}.app-nav button .ui-icon{width:19px;height:19px}.nav-secondary{display:none;position:absolute;right:10px;bottom:calc(100% + 8px);width:min(230px,calc(100vw - 20px));padding:6px;flex-direction:column;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-surface);box-shadow:0 10px 35px var(--sh2)}.app-nav[data-open] .nav-secondary{display:flex}.nav-secondary button{flex-direction:row;justify-content:flex-start;gap:10px;font-size:14px;padding-inline:10px}.w{padding-bottom:98px}.home-body{grid-template-columns:1fr;grid-template-areas:"training" "chart" "road"}.home-hero{min-height:170px}.home-hero-art{right:-2%;bottom:-14%;width:48%}}
 @media(max-width:460px){.w{padding-inline:13px}.home-hero{flex-direction:column;align-items:flex-start;justify-content:center;gap:15px;padding:20px}.home-hero h1{margin:7px 0 9px}.home-status{padding:5px 9px}.home-metrics{gap:7px}.home-metric{padding:9px;min-height:92px;flex-direction:column;align-items:flex-start;gap:5px}.home-metric .home-mark{width:25px;height:25px;border-radius:8px}.home-metric .ui-icon{width:15px;height:15px}.home-metric span:not(.home-mark){font-size:10.5px}.home-metric strong{font-size:24px}.home-chart-blank{min-height:172px}.home-chart-plot{height:178px;min-height:178px}}
+</style><style>
+.gdrt-clear{border:0;background:transparent;color:#fff;padding:0;max-width:min(94vw,740px);width:740px;overflow:visible;text-align:center}.gdrt-clear::backdrop{background:rgba(5,8,20,.78);backdrop-filter:blur(7px)}.clear-panel{position:relative;overflow:hidden;padding:clamp(20px,4vw,36px);border:2px solid #8ef5ce;border-radius:26px;background:radial-gradient(ellipse at 50% 0%,#235b67,#131c35 60%);box-shadow:0 0 75px #3de8bd55,0 20px 70px #0009;animation:clear-in .65s cubic-bezier(.15,.85,.25,1.15) both}.gdrt-clear.hardest .clear-panel{border-color:#ffcd62;background:radial-gradient(ellipse at 50% 0%,#65451c,#221b3e 62%);box-shadow:0 0 100px #ffc45b55,0 20px 70px #0009}.clear-kicker{position:relative;color:#a6ffe5;font-size:clamp(22px,6vw,46px);font-weight:950;letter-spacing:.06em;text-shadow:0 4px 20px #0008;margin:0 0 14px}.hardest .clear-kicker{color:#ffdc84;font-size:clamp(24px,6.5vw,53px)}.clear-picture{position:relative;isolation:isolate;width:min(100%,480px);aspect-ratio:16/9;overflow:hidden;border:2px solid #ffffff55;border-radius:14px;margin:0 auto 15px;background:#1a2038}.clear-picture svg{width:100%;height:100%}.clear-pct{position:absolute;z-index:2;inset:auto 0 8px;font-size:clamp(24px,6vw,48px);font-weight:950;color:white;text-shadow:0 3px 12px #000,0 0 20px #000}.clear-name{position:relative;margin:0;font-size:clamp(22px,4vw,34px);overflow-wrap:anywhere}.clear-sub{position:relative;color:#c7d7e8;margin:8px 0 20px}.clear-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}.clear-confetti i{position:absolute;top:-15px;left:var(--x);width:var(--w);height:var(--h);background:var(--c);animation:clear-fall var(--t) var(--delay) linear both;border-radius:2px}.clear-rays{position:absolute;inset:-70%;background:repeating-conic-gradient(from 0deg,#ffcb4e12 0deg 8deg,transparent 8deg 26deg);animation:clear-spin 22s linear infinite;pointer-events:none}.clear-timer{height:4px;background:#ffffff25;position:relative;border-radius:99px;overflow:hidden;margin-top:16px}.clear-timer i{display:block;height:100%;background:#90fbd8;transform-origin:left;animation:clear-timer var(--duration) linear forwards}.hardest .clear-timer i{background:#ffcb60} .gdrt-clear.clear-paused *{animation-play-state:paused!important}@keyframes clear-timer{to{transform:scaleX(0)}}@keyframes clear-in{from{opacity:0;transform:scale(.76) translateY(28px)}to{opacity:1;transform:none}}@keyframes clear-fall{0%{opacity:0;transform:translate(0,-20px) rotate(0)}8%{opacity:1}90%{opacity:1}100%{opacity:0;transform:translate(var(--drift),min(80vh,620px)) rotate(var(--spin))}}@keyframes clear-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.clear-confetti,.clear-rays{display:none}.clear-panel,.clear-timer i{animation:none}}@media(max-height:600px){.clear-picture{max-height:29vh;width:auto}.gdrt-clear .clear-panel{padding:14px}}
 </style></head><body><div class="w">
 <svg class="ui-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
  <symbol id="ui-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></symbol>
@@ -891,6 +893,7 @@ function register(l,info,deferred=false){const k=lk(l),old=findDone(l),nk="n"+l.
  let paid=P.paid[k]||P.paid[nk],hard=false,bonus=0;
  if(!paid){P.done[k].xp=xp;P.paid[k]=P.paid[nk]=1;P.xpLog.push({t:Date.now(),why:"Demon: "+l.n,xp})}
  const h=P.hard&&P.done[P.hard];if(!P.set.hardLock&&(deferred?compareCompletion(l,h):!h||l.d>h.d)){if(h&&!paid){hard=true;P.hardUps++;bonus=Math.round(xp*XPC.hardBonus);P.xpLog.push({t:Date.now(),why:"Neues Hardest: "+l.n,xp:bonus})}P.hard=k}
+ const projectKey=findProj(l);if(projectKey)finishTrainingProject(TR().projects[projectKey]);
  const road=!deferred&&finishActiveRoad();
  gdrtAward(l);const got=checkAch(!deferred);if(!deferred)persist();return{xp:paid?0:xp,bonus,hard,road,got,lv:lvlInfo(totalXP()).n>before?lvlInfo(totalXP()).n:0,k}}
 function finishActiveRoad(deferred=false){
@@ -901,8 +904,30 @@ function finishActiveRoad(deferred=false){
  if(!deferred){route.fin=1;save()}
  return true;
 }
-function feedback(r,l){if(!r){toast("Eintrag aktualisiert.");}else{let m=`<b>${esc(l.n)}</b> geschafft: +${r.xp} XP`;if(r.bonus)m+=` · Neues Hardest! +${r.bonus} XP`;if(r.road)m+=" · Road abgeschlossen!";if(r.lv)m+=` · Level ${r.lv}!`;toast(m);if(P.hard==r.k&&!S.route){S.a=l.id;save();drawSel()}}
+function feedback(r,l){if(!r){toast("Eintrag aktualisiert.");}else{let m=`<b>${esc(l.n)}</b> geschafft: +${r.xp} XP`;if(r.bonus)m+=` · Neues Hardest! +${r.bonus} XP`;if(r.road)m+=" · Road abgeschlossen!";if(r.lv)m+=` · Level ${r.lv}!`;toast(m);showLevelCelebration(l,r);if(P.hard==r.k&&!S.route){S.a=l.id;save();drawSel()}}
  render();if(!$("prof").classList.contains("hid"))renderProf()}
+const clearQueue=[];let clearShowing=false;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!clearShowing&&clearQueue.length)nextClearCelebration()});
+function showLevelCelebration(l,result){
+ if(!l||!result||!window.__ready||(!result.xp&&!result.hard))return;
+ clearQueue.push({l,result});if(clearShowing||document.hidden)return;nextClearCelebration();
+}
+function nextClearCelebration(){
+ if(document.hidden){clearShowing=false;return}
+ const item=clearQueue.shift();if(!item){clearShowing=false;return}
+ clearShowing=true;const {l,result}=item,hard=!!result.hard,ms=hard?10000:5000;
+ const d=document.createElement("dialog");d.className="gdrt-clear"+(hard?" hardest":"");d.setAttribute("aria-label",hard?"Neuer Hardest":"Level geschafft");
+ const colors=["#9affc7","#ffce66","#ff7fa6","#9ca8ff","#49d9ff","#fff"];
+ let bits="";for(let i=0;i<(hard?180:72);i++){const wave=hard?Math.floor(i/60):0;bits+='<i style="--x:'+(i*73%100)+'%;--w:'+(4+i%6)+'px;--h:'+(7+i%9)+'px;--c:'+colors[i%colors.length]+';--t:'+(2.2+i%13*.12)+'s;--delay:'+(wave*2.15+i%11*.09)+'s;--drift:'+((i*41%220)-110)+'px;--spin:'+(360+i%5*180)+'deg"></i>'}
+ d.innerHTML='<div class="clear-panel">'+(hard?'<div class="clear-rays"></div>':'')+'<div class="clear-confetti" aria-hidden="true">'+bits+'</div><p class="clear-kicker">'+(hard?'NEW HARDEST!':'LEVEL COMPLETE!')+'</p><div class="clear-picture">'+cover(l,"clear")+thumb(l)+'<strong class="clear-pct">100%</strong></div><h2 class="clear-name">'+esc(l.n)+'</h2><p class="clear-sub">'+(hard?'Neuer persönlicher Rekord · ':'')+'+'+(result.xp+(result.bonus||0))+' XP'+(result.road?' · Road abgeschlossen':'')+'</p><button class="lk" autofocus>Weiter</button><div class="clear-timer" aria-hidden="true" style="--duration:'+ms+'ms"><i></i></div></div>';
+ document.body.append(d);let timer,remaining=ms,began=0;
+ const stop=()=>{clearTimeout(timer);if(began){remaining=Math.max(0,remaining-(performance.now()-began));began=0}d.classList.add("clear-paused")};
+ const resume=()=>{if(document.hidden){stop();return}if(began)return;d.classList.remove("clear-paused");began=performance.now();timer=setTimeout(()=>d.close(),remaining)};
+ const visibility=()=>document.hidden?stop():resume();
+ d.addEventListener("close",()=>{stop();document.removeEventListener("visibilitychange",visibility);d.remove();nextClearCelebration()},{once:true});
+ d.querySelector("button").onclick=()=>d.close();
+ try{d.showModal();document.addEventListener("visibilitychange",visibility);resume()}catch{document.removeEventListener("visibilitychange",visibility);d.remove();nextClearCelebration()}
+}
 function askDone(l){const o=P.done[findDone(l)]||{},ed=!!findDone(l);
  const f=(id,lab,val,t,ex)=>`<label>${lab}</label><input id="${id}" class="inp" type="${t}" value="${esc(val)}" ${ex||""} style="width:100%">`;
  $("dlg2").innerHTML=`<div class="fm" style="padding:18px"><h3 style="margin:0 0 4px">${ed?"Eintrag bearbeiten":"Demon geschafft?"}</h3><p class="note" style="margin:0 0 12px"><b>${esc(l.n)}</b> · ${ed?"bereits registriert, keine zusätzlichen XP":"+"+xpFor(l)+" XP"}</p>${qctxHtml(l)}
@@ -980,11 +1005,20 @@ function renderSet(){const ps=Object.values(DB.profiles);
  <h3>Export / Import</h3><div class="row"><button class="lk" id="exB">Profil exportieren</button><button class="lk" id="bkB">Backup anlegen</button><button class="lk" id="rsB">Backup wiederherstellen</button><button class="lk" id="hsB">Routenhistorie zurücksetzen</button></div>
  <textarea id="exT" rows="4" placeholder="Export erscheint hier (kopieren und speichern) oder JSON zum Importieren einfügen"></textarea><input type="file" id="exF" accept=".json"><div class="row" style="margin-top:8px"><button class="lk" id="imM">Zusammenführen</button><button class="lk" id="imR">Ersetzen</button><span class="note" id="exM"></span></div>
  <p class="note">Dein Fortschritt wird auf diesem Gerät gespeichert. Exportiere dein Profil als Backup oder zum Übertragen auf ein anderes Gerät.</p>
- <h3>XP und Level</h3><p class="note">XP je Demon = ${XPC.base} · e<sup>${XPC.k}·(Schwierigkeit+${XPC.off})</sup>, gerundet. Die Schwierigkeit ist dieselbe interne Skala wie in der Road (Demonlist-Rang logarithmisch, sonst GDDL-Tier). Jedes Level gibt nur einmal XP, auch nach Entfernen und erneutem Eintragen. Neues Hardest: +${XPC.hardBonus*100} % der Demon-XP. Road abgeschlossen: ${XPC.roadBonus} XP + 10 je Schritt. Achievements geben einmalig XP. Level n → n+1 kostet ${XPC.lvl}·n<sup>${XPC.pow}</sup> XP. Alle Werte stehen zentral in <code>XPC</code>.</p>
- <h3>Training: Methode</h3><p class="note">Du trägst nur erfolgreiche Runs ein (von–bis, ohne Attempts). Ein Run erledigt automatisch alle Ziele, die vollständig in seinem Bereich liegen. Getrennte Runs werden nie zusammengerechnet. Learning Phase: kurze Abschnitte und Übergänge, immer maximal 25 %. Der Consistency Builder bleibt bis zum Abschluss aller Lernziele gesperrt und baut dann darauf auf (Läufe ab Start, Übergänge, langes Ende, Full Runs). Nahezu gleiche Ziele werden nicht erzeugt. Attempts werden erst beim Demon-Abschluss abgefragt. Consistency-Wertung (0–100): 40 % längster Run, 35 % erledigte Consistency-Ziele, 25 % Wiederholungen. Ziel-XP gibt es je Level und Bereich nur einmal.</p>
+ <h3>Abschluss &amp; Medal</h3><div class="row"><label class="ck"><input id="completionKeyOn" type="checkbox"> Automatischer Clip-Hotkey</label><input id="completionKey" class="inp" maxlength="60" placeholder="F8 oder Ctrl+Shift+F8" value="F8"><button class="lk" id="completionKeySave">Konfiguration speichern</button><a class="lk" href="./completion-hotkey.ps1" download>Windows-Helfer herunterladen</a></div><p class="note">Windows benötigt einen lokalen Helfer: Speichere die Konfiguration im selben Ordner wie den Helfer und starte diesen. Die Kopplung wird direkt aus dem lokalen GDRT-Connect-Ordner gelesen. Änderungen werden aus der gespeicherten Konfigurationsdatei übernommen. Kein Upload von Zugangsdaten.</p><p class="note" id="completionKeyStatus"></p>
+  <h3>XP und Level</h3><p class="note">XP je Demon = ${XPC.base} · e<sup>${XPC.k}·(Schwierigkeit+${XPC.off})</sup>, gerundet. Die Schwierigkeit ist dieselbe interne Skala wie in der Road (Demonlist-Rang logarithmisch, sonst GDDL-Tier). Jedes Level gibt nur einmal XP, auch nach Entfernen und erneutem Eintragen. Neues Hardest: +${XPC.hardBonus*100} % der Demon-XP. Road abgeschlossen: ${XPC.roadBonus} XP + 10 je Schritt. Achievements geben einmalig XP. Level n → n+1 kostet ${XPC.lvl}·n<sup>${XPC.pow}</sup> XP. Alle Werte stehen zentral in <code>XPC</code>.</p>
+ <h3>Training: Methode</h3><p class="note">Du trägst nur erfolgreiche Runs ein (von–bis, ohne Attempts). Ein Run erledigt automatisch alle Ziele, die vollständig in seinem Bereich liegen. Getrennte Runs werden nie zusammengerechnet. Learning Phase: kurze Abschnitte und Übergänge, immer maximal 25 %. Der Consistency Builder bleibt bis zum Abschluss aller Lernziele gesperrt und baut dann darauf auf (Läufe ab Start, Übergänge, langes Ende, ein finaler Full Clear). Nahezu gleiche Ziele werden nicht erzeugt. Attempts werden erst beim Demon-Abschluss abgefragt. Consistency-Wertung (0–100): 40 % längster Run, 35 % erledigte Consistency-Ziele, 25 % Wiederholungen. Ziel-XP gibt es je Level und Bereich nur einmal.</p>
  <h3>Import aus Geometry Dash (nur lesen)</h3><p class="note">Wähle deine unveränderte CCGameManager.dat (Windows, Ordner GeometryDash in %localappdata%). Die Datei wird nur lokal im Browser gelesen, nichts wird hochgeladen oder verändert. Gelesen werden ausschließlich die IDs abgeschlossener Online-Level, alles andere (auch Zugangsdaten) wird ignoriert. Zugeordnet wird über die Level-ID im integrierten Katalog. Nicht verfügbar: Attempts, Bestprozente, Abschlussdaten. Live-Zugriff auf das laufende Spiel ist im Browser nicht möglich. Ungetestet mit einer echten Datei: Der Aufbau stammt aus meinem Wissen über das Dateiformat.</p><input type="file" id="gdF" accept=".dat"><div id="gdI"></div>
- <details><summary>So funktioniert GDRT</summary><p class="note">Deine Road verbindet steigende Schwierigkeit mit XP für die Skills deines Ziellevels. Niedrige Skilllevel erhalten mehr Trainingsgewicht. Jeder Demon vergibt seine dokumentierten GDDP-XP nur einmal. Daily-Quests nutzen höchstens Hardest-Tier ÷ 10, Weekly-Quests höchstens Hardest-Tier ÷ 5 (abgerundet, Freischaltung ab Tier 10). Learning-Ziele sind maximal 25 % lang. Der Consistency Builder verbindet längere Abschnitte und verlangt mehr Wiederholungen.</p><p class="note">Levelkatalog und Profile werden lokal im Browser gespeichert. Die integrierten Daten stammen aus deinen vier Quelldateien. Für Level ohne XP-Angaben werden keine Werte erfunden.</p></details>`}
-$("setP").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const nm=($("npN").value||"").trim().slice(0,30),M=$("exM");
+ <details><summary>So funktioniert GDRT</summary><p class="note">Deine Road verbindet steigende Schwierigkeit mit XP für die Skills deines Ziellevels. Niedrige Skilllevel erhalten mehr Trainingsgewicht. Jeder Demon vergibt seine dokumentierten GDDP-XP nur einmal. Daily-Quests nutzen höchstens Hardest-Tier ÷ 10, Weekly-Quests höchstens Hardest-Tier ÷ 5 (abgerundet, Freischaltung ab Tier 10). Learning-Ziele sind maximal 25 % lang. Der Consistency Builder verbindet längere Abschnitte und verlangt mehr Wiederholungen.</p><p class="note">Levelkatalog und Profile werden lokal im Browser gespeichert. Die integrierten Daten stammen aus deinen vier Quelldateien. Für Level ohne XP-Angaben werden keine Werte erfunden.</p></details>`;setupCompletionKeySettings()}
+function setupCompletionKeySettings(){
+ const on=$("completionKeyOn"),key=$("completionKey"),status=$("completionKeyStatus");let cfg={enabled:false,hotkey:"F8"};
+ try{cfg={...cfg,...JSON.parse(localStorage.getItem("gdrt-completion-hotkey")||"{}")}}catch{}
+ on.checked=cfg.enabled===true;key.value=typeof cfg.hotkey==="string"?cfg.hotkey:"F8";
+ const store=()=>{cfg={enabled:on.checked,hotkey:key.value.trim()||"F8"};try{localStorage.setItem("gdrt-completion-hotkey",JSON.stringify(cfg))}catch{}return cfg};
+ on.onchange=store;key.onchange=store;
+ $("completionKeySave").onclick=()=>{const c=store();if(!/^(?:(?:Ctrl|Control|Strg|Shift|Alt|Win)\s*\+\s*)*(?:F(?:[1-9]|1[0-9]|2[0-4])|[A-Z0-9]|Space|Enter|Tab|Escape|Home|End|Insert|Delete|PageUp|PageDown|Left|Right|Up|Down|NumPad[0-9]|PrintScreen|Backspace)$/i.test(c.hotkey)){status.textContent="Ungültige Taste oder Kombination.";return}const url=URL.createObjectURL(new Blob([JSON.stringify(c,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="gdrt-completion-hotkey.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent="Konfiguration heruntergeladen. Ersetze die Datei neben dem laufenden Helfer."};
+ }
+ $("setP").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||b.id==="completionKeySave")return;const nm=($("npN").value||"").trim().slice(0,30),M=$("exM");
  if(b.dataset.sw){try{localStorage.setItem("gdcur",b.dataset.sw)}catch(x){}location.reload()}
  else if(b.id=="npB"){if(!nm){toast("Bitte einen Namen eingeben.");return}const id="p"+Date.now().toString(36);DB.profiles[id]=mkP(id,nm);persist();try{localStorage.setItem("gdcur",id)}catch(x){}location.reload()}
  else if(b.dataset.rn){if(!nm){toast("Neuen Namen ins Feld eingeben.");return}DB.profiles[b.dataset.rn].name=nm;persist();renderSet()}
@@ -1101,7 +1135,7 @@ function gdrtLearningPlanFor(pr){
  return {...gdrtLearningPlan(pr.marks,pr.hard,hotspots,byKey(pr.key)?.len,transitions),hotspots,transitions,modeSegments,attempts};
 }
 const red=(pr,m,a,b)=>pr.tasks.some(t=>t.m==m&&((Math.abs(t.a-a)<=8&&Math.abs(t.b-b)<=8)||(t.a<=a&&t.b>=b&&(b-a)/(t.b-t.a)>.85)||(a<=t.a&&b>=t.b&&(t.b-t.a)/(b-a)>.85)));
-function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<5||(m==="learn"&&b-a>25))return null;if(!custom&&m==="cons"&&red(pr,m,a,b))return null;const t={id:uid(),m,a,b,desc,n,st,s:"open",custom:!!custom,paid:0,...(!custom?{autoBase:n}:{})};pr.tasks.push(t);return t}
+function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<5||(m==="learn"&&b-a>25))return null;if(a===0&&b===100){if(pr.tasks.some(t=>t.a===0&&t.b===100))return null;n=1;desc="Finaler Full Clear"}if(!custom&&m==="cons"&&!(a===0&&b===100)&&red(pr,m,a,b))return null;const t={id:uid(),m,a,b,desc,n,st,s:"open",custom:!!custom,paid:0,...(!custom?{autoBase:n}:{})};pr.tasks.push(t);return t}
 function gdrtApplyLearningPlan(pr,plan,paid){
  if(pr.lpDone||pr.paused||pr.arch)return false;
  const range=t=>t.a+"-"+t.b;
@@ -1129,12 +1163,32 @@ function gdrtApplyLearningPlan(pr,plan,paid){
  return changed;
 }
 function genCons(pr){
- // Ten long targets, 52 successful repetitions in total; all span 40–100%.
- const runs=[[0,40,5],[20,60,5],[40,80,5],[60,100,5],[0,60,5],[20,80,5],[40,100,5],[0,80,6],[20,100,6],[0,100,5]];
- runs.forEach(([a,b,n],i)=>addT(pr,"cons",a,b,b==100&&a==0?"Full Runs festigen (5 Erfolge)":"Langen Run sicher und wiederholt schaffen",n,1+Math.floor(i/3)));
+ if(pr.cpDone)return;
+ const runs=[[0,40,2],[30,70,2],[60,100,2],[0,65,2],[35,100,2],[0,100,1]];
+ runs.forEach(([a,b,n],i)=>addT(pr,"cons",a,b,a===0&&b===100?"Finaler Full Clear":"Langen Run sicher schaffen",n,1+Math.floor(i/2)));
+ normalizeFullClear(pr);
+}
+function normalizeFullClear(pr){
+ let changed=false,full=pr.tasks.filter(t=>t.a===0&&t.b===100);
+ if(full.length){
+  const keep=full.find(t=>t.s==="done")||full.find(t=>t.paid)||full[0];
+  if(full.length>1){pr.tasks=pr.tasks.filter(t=>t.a!==0||t.b!==100||t===keep);changed=true}
+  if(keep.n!==1||keep.m!=="cons"||keep.desc!=="Finaler Full Clear"){keep.n=1;keep.m="cons";keep.desc="Finaler Full Clear";changed=true}
+ }
+ for(const t of pr.tasks)if(t.m==="cons"&&!t.custom&&t.s==="open"&&!(t.a===0&&t.b===100)&&t.n>2){t.n=2;changed=true}
+ return changed;
+}
+function finishTrainingProject(pr){
+ if(!pr)return false;
+ let changed=normalizeFullClear(pr),full=pr.tasks.find(t=>t.a===0&&t.b===100);
+ if(!full){full={id:uid(),m:"cons",a:0,b:100,n:1,st:3,desc:"Finaler Full Clear",s:"done",paid:1,autoBase:1};pr.tasks.push(full);changed=true}
+ if(full.s!=="done"){full.s="done";full.paid=1;changed=true}
+ for(const t of pr.tasks)if(t.s==="open"){t.s="skip";changed=true}
+ if(!pr.lpDone||!pr.cpDone){pr.lpDone=1;pr.cpDone=1;changed=true}
+ return changed;
 }
 function gdrtMigrateTraining(pr){
- if(pr.planV===3)return false;
+ if(pr.planV===3){let changed=normalizeFullClear(pr);const l=byKey(pr.key);if((l&&isDone(l))||pr.runs.some(r=>r.a===0&&r.b===100&&!r.practice&&!r.startPos))changed=finishTrainingProject(pr)||changed;return changed;}
  const next=[];
  for(const t of pr.tasks){
   if(t.m==="learn"&&t.b-t.a>25){
@@ -1142,7 +1196,7 @@ function gdrtMigrateTraining(pr){
    for(let i=0;i<count;i++){const a=Math.round(t.a+(t.b-t.a)*i/count),b=Math.round(t.a+(t.b-t.a)*(i+1)/count);next.push({...t,id:uid(),a,b,desc:"Kurzer Lernabschnitt · "+(t.desc||"Learning"),paid:t.s==="done"?1:t.paid})}
   }else if(t.m!=="cons"||t.custom||t.s!=="open")next.push(t);
  }
- pr.tasks=next;pr.planV=3;if(pr.lpDone&&!pr.cpDone)genCons(pr);return true;
+ pr.tasks=next;pr.planV=3;if(pr.lpDone&&!pr.cpDone)genCons(pr);normalizeFullClear(pr);const l=byKey(pr.key);if((l&&isDone(l))||pr.runs.some(r=>r.a===0&&r.b===100&&!r.practice&&!r.startPos))finishTrainingProject(pr);return true;
 }
 function gdrtStartpos(l){
  if(!l)return[];const raw=l["startpos-copy"]??l.startpos??l.startPosId??l.startposId??l.startposID??l.sp??[];
@@ -1163,12 +1217,13 @@ function phase(pr,out){const Lt=pr.tasks.filter(t=>t.m=="learn"&&!t.optional);
  if(!pr.lpDone&&Lt.length&&Lt.every(t=>t.s!="open")){pr.lpDone=1;bonus(pr,"lp","Learning Phase abgeschlossen: "+pr.n,out);out.phase="Learning Phase";genCons(pr);out.xp+=evalTasks(pr,out)}
  const Ct=pr.tasks.filter(t=>t.m=="cons");if(pr.lpDone&&!pr.cpDone&&Ct.length&&Ct.every(t=>t.s!="open")&&Ct.some(t=>t.a==0&&t.b==100&&t.s=="done")){pr.cpDone=1;bonus(pr,"cp","Consistency Builder abgeschlossen: "+pr.n,out);out.phase="Consistency Builder"}}
 // Erfolgreichen Run eintragen: deckt automatisch alle vollständig enthaltenen Ziele ab (ein einzelner Run, keine Verkettung getrennter Runs)
-function logRun(a,b,c){const pr=PR();if(!pr||pr.paused)return{err:"Training ist pausiert."};a=Math.round(a);b=Math.round(b);c=Math.round(c||1);
+function logRun(a,b,c){const pr=PR();if(!pr||pr.paused)return{err:"Training ist pausiert."};if(pr.cpDone&&pr.tasks.some(t=>t.a===0&&t.b===100&&t.s==="done"))return{err:"Level bereits abgeschlossen."};a=Math.round(a);b=Math.round(b);c=Math.round(c||1);
  if(!(a>=0&&b<=100&&b-a>=3))return{err:"Ungültiger Bereich: 0 ≤ von < bis ≤ 100, mindestens 3 %."};if(!(c>=1&&c<=50))return{err:"Anzahl 1–50."};
- const out=applyTrainingRun(pr,{t:Date.now(),a,b,c});out.got=checkAch();persist();return out}
+ const out=applyTrainingRun(pr,{t:Date.now(),a,b,c:a===0&&b===100?1:c});out.got=checkAch();persist();return out}
 function applyTrainingRun(pr,record){
  pr.runs.push(record);if(pr.runs.length>1500)pr.runs.shift();
  const out={xp:0,done:0,goals:[],got:[],phase:null,full:record.a===0&&record.b===100};
+ if(out.full&&!record.practice&&!record.startPos){out.xp+=evalTasks(pr,out);phase(pr,out);finishTrainingProject(pr);out.phase="Level abgeschlossen";return out}
  out.xp+=evalTasks(pr,out);phase(pr,out);return out;
 }
 const findProj=l=>lk(l) in TR().projects?lk(l):("n"+l.n.toLowerCase()) in TR().projects?"n"+l.n.toLowerCase():null;
@@ -1452,6 +1507,7 @@ function renderTrain(){let migrated=false;for(const p of projs())if(gdrtMigrateT
  const list=trOverview(pr);
  const pick=`<div class="box"><h3 style="margin-top:0">${pr?"Anderes Level trainieren":"Level zum Training wählen"}</h3><div class="ac" id="trAdd"></div><p class="note">Du kannst jedes Level aus der Datenbank wählen oder in der Road über „Training“ eines übernehmen. Fortschritte bleiben je Level gespeichert.</p></div>`;
  if(!pr){$("trC").innerHTML=list+pick;AC($("trAdd"),"Demon suchen …",i=>startTraining(L[i]));return}
+ if(pr.cpDone&&pr.tasks.some(t=>t.a===0&&t.b===100&&t.s==="done")){const level=byKey(pr.key);$("trC").innerHTML=list+'<div class="box" style="text-align:center"><h2>100 % · Level geschafft!</h2><p class="note">Keine weiteren Pflicht-Runs. Deine bisherigen Runs bleiben gespeichert.</p>'+(level?'<div class="th" style="height:140px;max-width:320px;margin:auto;position:relative;overflow:hidden">'+cover(level,"t")+thumb(level)+'</div>':"")+'<details style="margin-top:16px;text-align:left"><summary>Run-Historie ('+pr.runs.length+')</summary>'+pr.runs.slice().reverse().map(r=>'<p class="note">'+r.a+'–'+r.b+' % ×'+r.c+'</p>').join("")+'</details></div>'+gdrtEvidenceHtml(pr,gdrtLearningPlanFor(pr))+gdrtHeatmapHtml(pr)+pick;AC($("trAdd"),"Demon suchen …",i=>startTraining(L[i]));return}
  const expanded=$("sectionAnalysis")?.dataset.project===pr.key?["learningPlanPreview","trainingMarkers"].filter(id=>$(id)?.open):[];
  const l=byKey(pr.key),m=pr.mode,plan=gdrtLearningPlanFor(pr),cs=consScore(pr),lt=pr.tasks.filter(t=>t.m=="learn"&&!t.optional),open=lt.filter(t=>t.s=="open"),best0=Math.max(0,...pr.runs.filter(r=>r.a==0).map(r=>r.b)),longest=Math.max(0,...pr.runs.map(r=>r.b-r.a));
  const sk=l?tagsOf(l).map(x=>`<span class="tg sc gddp">${esc(x.t)}</span>`).join(""):"";
@@ -1461,7 +1517,7 @@ function renderTrain(){let migrated=false;for(const p of projs())if(gdrtMigrateT
   <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${m=="learn"?"Lernziele":"Consistency-Ziele"} (${sorted.filter(t=>t.s!="open").length}/${sorted.length})</b><button class="lk" id="tNew">+ Eigenes Ziel</button></div>${sorted.map(t=>goalCard(pr,t)).join("")||'<p class="note">Für diese Phase sind keine Ziele gespeichert. Erstelle einen Vorschlag für dieses Level.</p><button class="lk" id="restoreTrainingGoals">Trainingsziele vorschlagen</button>'}`;
  $("trC").innerHTML=`${list}<div class="box training-current"><div class="al"><div class="th" style="height:84px">${l?cover(l,"t")+thumb(l):""}</div><div><h3 style="margin:0">${esc(pr.n)} ${l?badge(l):""}</h3><div class="meta">Song: ${l&&l.song?`<b>${esc(l.song)}</b>`:'<span class="u">unbekannt</span>'} · Dauer: ${l&&l.len?Math.floor(l.len/60)+":"+String(l.len%60).padStart(2,"0"):'<span class="u">unbekannt</span>'}</div><div class="rt">${sk||'<span class="note">keine GDDP-Skillset-Tags</span>'}</div><div class="row" style="margin-top:8px"><button class="lk" id="trPause">${pr.paused?uiIcon("play")+" Fortsetzen":uiIcon("pause")+" Pausieren"}</button>${l?`<button class="lk" id="trFin">Abschluss eintragen</button>`:""}</div></div></div>${pr.paused?'<div class="warn">Training pausiert. Alle Daten bleiben erhalten. Runs können nach dem Fortsetzen eingetragen werden.</div>':""}</div>
  <div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Run eintragen</h3><p class="note">Trage einen erfolgreichen Run ein. Alle Ziele, die vollständig in diesem einen Run liegen, werden automatisch erledigt. Getrennte Runs werden nicht zusammengerechnet.</p><div class="row"><input id="rA" class="inp" type="number" min="0" max="99" placeholder="von %" style="width:90px"><input id="rB" class="inp" type="number" min="1" max="100" placeholder="bis %" style="width:90px"><input id="rC" class="inp" type="number" min="1" max="50" value="1" title="Anzahl" style="width:70px"><button class="go" style="margin:0;width:auto;padding:9px 16px" id="rGo" ${pr.paused?"disabled":""}>Als erfolgreich eintragen</button></div>${pr.runs.length?`<div class="note" style="margin-top:8px">Letzte Runs: ${pr.runs.slice(-5).reverse().map((r,i)=>`${r.a}–${r.b} %${r.c>1?" ×"+r.c:""} <button class="lk" data-rr="${pr.runs.length-1-i}" style="padding:1px 8px;min-height:0">✕</button>`).join(" · ")}</div>`:""}<div id="trBan"></div></div>
- <div class="row" style="margin-bottom:14px"><button class="modeb ${m=="learn"?"on":""}" data-mode="learn"><b>LEARNING PHASE</b><span>${open.length?open.length+" Lernziele offen":"abgeschlossen"} · maximal 25 % je Lernziel</span></button><button class="modeb ${m=="cons"?"on":""} ${pr.lpDone?"":"lock"}" data-mode="cons"><b>${pr.lpDone?"":"🔒 "}CONSISTENCY BUILDER</b><span>${pr.lpDone?"40–100 % · 5–6 Erfolge je Ziel":"nach der Learning Phase"}</span></button></div><section class="box" id="trainingGoals"><h2 style="margin-top:0">Was du jetzt trainierst</h2>${body}</section>
+ <div class="row" style="margin-bottom:14px"><button class="modeb ${m=="learn"?"on":""}" data-mode="learn"><b>LEARNING PHASE</b><span>${open.length?open.length+" Lernziele offen":"abgeschlossen"} · maximal 25 % je Lernziel</span></button><button class="modeb ${m=="cons"?"on":""} ${pr.lpDone?"":"lock"}" data-mode="cons"><b>${pr.lpDone?"":"🔒 "}CONSISTENCY BUILDER</b><span>${pr.lpDone?"Teilruns · 2 Erfolge · Full Clear 1×":"nach der Learning Phase"}</span></button></div><section class="box" id="trainingGoals"><h2 style="margin-top:0">Was du jetzt trainierst</h2>${body}</section>
  ${gdrtStartposHtml(l)}<div class="stats" style="margin-top:14px">${[["Learning",Math.round(lp(pr)*100)+" %"],["Consistency",pr.lpDone?Math.round(cp(pr)*100)+" %":"🔒"],["Ziele erledigt",pr.tasks.filter(t=>t.s=="done").length],["Erfolgreiche Runs",sumC(pr)],["Bester Run ab Start",best0?best0+" %":"–"],["Längster Run",longest?longest+" %":"–"]].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join("")}</div>
  <div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Fortschritt im Level</h3>${tline(pr)}</div>
  ${gdrtEvidenceHtml(pr,plan)}${gdrtHeatmapHtml(pr)}<details id="trainingMarkers" class="box" style="margin-bottom:14px"><summary>Levelstruktur festlegen (optional)</summary><p class="note">Trage bekannte Übergänge oder einen Drop als Marker und schwierige Passagen als Bereiche ein. Die Änderungen erscheinen im Lernplan.</p>${pr.marks.map((x,i)=>`<div class="row" style="margin:4px 0"><b>${x.at} %</b><span class="note" style="flex:1">${esc(x.label)}</span><button class="lk" data-md="${i}">Entfernen</button></div>`).join("")}<div class="row"><input id="mAt" class="inp" type="number" min="1" max="99" placeholder="bei %" style="width:84px"><input id="mLb" class="inp" placeholder="Name (z. B. Drop)" maxlength="40" style="flex:1;min-width:120px"><button class="lk" id="mAdd">Marker hinzufügen</button></div>${pr.hard.map((h,i)=>`<div class="row" style="margin:4px 0"><b>${h.a}–${h.b} %</b><span class="note" style="flex:1">schwer ${esc(h.note)}</span><button class="lk" data-hd="${i}">Entfernen</button></div>`).join("")}<div class="row" style="margin-top:6px"><input id="hA" class="inp" type="number" min="0" max="100" placeholder="schwer von %" style="width:110px"><input id="hB" class="inp" type="number" min="0" max="100" placeholder="bis %" style="width:84px"><input id="hN" class="inp" placeholder="Notiz" maxlength="100" style="flex:1;min-width:100px"><button class="lk" id="hAdd">Stelle hinzufügen</button></div></details>
@@ -1472,9 +1528,9 @@ function askTask(tid){const pr=PR(),t=tid?pr.tasks.find(x=>x.id==tid):null,m=pr.
  $("dlg2").innerHTML=`<div class="fm" style="padding:18px"><h3 style="margin:0 0 8px">${t?"Ziel bearbeiten":"Eigenes Ziel"}</h3><div class="g" style="gap:8px"><div><label>Von %</label><input id="tA" class="inp" type="number" min="0" max="99" value="${t?t.a:0}" style="width:100%"></div><div><label>Bis %</label><input id="tB" class="inp" type="number" min="1" max="100" value="${t?t.b:20}" style="width:100%"></div></div><label>Beschreibung</label><input id="tD" class="inp" maxlength="150" value="${esc(t?t.desc:"Eigenes Ziel")}" style="width:100%"><label>Benötigte erfolgreiche Runs</label><input id="tG" class="inp" type="number" min="1" max="50" value="${t?t.n:1}" style="width:100%"><div class="row" style="margin-top:12px"><button class="go" style="margin:0;flex:1" id="tOk">Speichern</button><button class="lk" id="tCa">Abbrechen</button></div></div>`;
  $("tCa").onclick=()=>$("dlg2").close();
  $("tOk").onclick=()=>{const a=parseInt($("tA").value),b=parseInt($("tB").value),g=parseInt($("tG").value);if(!(a>=0&&b<=100&&b-a>=5)||!(g>=1&&g<=50)){toast("Ungültig: 0 ≤ von < bis ≤ 100 (mindestens 5 %), Runs 1–50.");return}
-  if(m==="learn"&&b-a>25){toast("Learning-Ziele dürfen maximal 25 % lang sein. Längere Runs gehören in den Consistency Builder.");return}const d=$("tD").value.slice(0,150)||"Eigenes Ziel";if(t){if(t.a!==a||t.b!==b)delete t.autoBase;delete t.autoReason;Object.assign(t,{a,b,n:g,desc:d,custom:true})}else addT(pr,m,a,b,d,g,7,true);const o={xp:0,done:0};evalTasks(pr,o);phase(pr,o);persist();$("dlg2").close();renderTrain()};$("dlg2").showModal()}
+  if(m==="learn"&&b-a>25){toast("Learning-Ziele dürfen maximal 25 % lang sein. Längere Runs gehören in den Consistency Builder.");return}const d=$("tD").value.slice(0,150)||"Eigenes Ziel";if(t){if(t.a!==a||t.b!==b)delete t.autoBase;delete t.autoReason;Object.assign(t,{a,b,n:a===0&&b===100?1:g,desc:d,custom:true});normalizeFullClear(pr)}else addT(pr,m,a,b,d,g,7,true);const o={xp:0,done:0};evalTasks(pr,o);phase(pr,o);persist();$("dlg2").close();renderTrain()};$("dlg2").showModal()}
 function trFeedback(o){if(o.err){toast(o.err);return}let m=o.done?`${o.done} Ziel${o.done>1?"e":""} erledigt${o.xp?": +"+o.xp+" XP":""}`:"Run eingetragen";if(o.phase)m+=` · ${o.phase} abgeschlossen!`;toast(m);renderTrain();
- if(o.full){$("trBan").innerHTML='<div class="warn">Full Run eingetragen. Hast du den Demon geschafft? <button class="lk" id="trFin2">Abschluss eintragen</button></div>'}}
+ if(o.full){const pr=PR(),l=pr&&byKey(pr.key);if(l&&!isDone(l)){const result=register(l,{at:new Date().toISOString().slice(0,10),note:"Manuell als 0–100 % eingetragen"});feedback(result,l);renderTrain()}}}
 $("trC").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const pr=PR(),d=b.dataset;
  if(d.spcopy){copyId(d.spcopy);return}
  else if(d.sel){TR().cur=d.sel;persist();renderTrain()}
@@ -1969,6 +2025,7 @@ window.gdrtConnect={
     const project=P.train.projects[key];
     migrate(project);
     gdrtMigrateTraining(project);
+    if(project.cpDone&&project.tasks.some(t=>t.a===0&&t.b===100&&t.s==="done"))continue;
     const result=applyTrainingRun(project,record);
     connectReceipts.attachSessionGoals(draft,record.connectUid,result.goals);
     earned.push(...checkAch(false));
@@ -1985,7 +2042,7 @@ window.gdrtConnect={
     const level=byKey("g"+levelId);
     if(findDone(level))continue;
     const result=register(level,{at:new Date(timestamp*1000).toISOString().slice(0,10),note:"Von GDRT Connect bestätigt",connectConfirmedAt:timestamp},true);
-    if(result){finished.push(level);earned.push(...result.got)}
+    if(result){finished.push({level,result,timestamp});earned.push(...result.got)}
    }
    if(finished.length&&finishActiveRoad(true)){roadFinished=true;earned.push(...checkAch(false))}
    xp=totalXP()-before;
@@ -1995,7 +2052,7 @@ window.gdrtConnect={
   DB=draft;P=draft.profiles[original.id];
   try{
    if(roadFinished){S.route.fin=1;save()}
-   if(finished.length){for(const level of finished)qOnDone(level);render()}
+   if(finished.length){for(const {level,result,timestamp} of finished){qOnDone(level);if(Date.now()-timestamp*1000<=300000&&timestamp*1000<=Date.now()+5000)showLevelCelebration(level,result)}render()}
    if(earned.length)announce(earned);
    qSweep();
    if(!$("train").classList.contains("hid"))renderTrain();

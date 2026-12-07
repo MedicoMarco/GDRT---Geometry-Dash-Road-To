@@ -19,3 +19,5 @@ test('eligible classic full clear and partial Practice runs can book, with exact
  assert.equal(plan({...run,eligible:true,from:0,to:100,end:'complete',practice:false,startPos:false}).state,'eligible');
  assert.equal(plan({...run,eligible:true,from:0,to:100,end:'complete'}).state,'practice-full');
 });
+
+test('closed training does not book more runs',()=>assert.equal(plan({...run,eligible:true},profile,{g123:{...projects.g123,cpDone:1,tasks:[{a:0,b:100,s:'done'}]}}).state,'completed-training'));
