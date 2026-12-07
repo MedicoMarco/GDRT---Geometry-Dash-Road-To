@@ -76,3 +76,33 @@ test('adoption keeps existing protected goals and credits covered ranges without
     assert.deepEqual(closed,{...after,[key]:1});
   }
 });
+
+
+const completionSource=[
+ html.match(/^const clp=.*$/m)[0],
+ html.match(/^const cnt=.*$/m)[0],
+ html.match(/^const red=.*$/m)[0],
+ html.match(/^function addT.*$/m)[0],
+ html.slice(html.indexOf('function genCons('),html.indexOf('function gdrtMigrateTraining(')),
+ html.slice(html.indexOf('function evalTasks('),html.indexOf('function bonus(')),
+ html.slice(html.indexOf('function phase('),html.indexOf('// Erfolgreichen Run eintragen')),
+ html.slice(html.indexOf('function applyTrainingRun('),html.indexOf('const findProj='))
+].join('\n');
+const completionAPI=new Function('const payTask=()=>0,bonus=()=>{};\n'+completionSource+'\nreturn {genCons,normalizeFullClear,finishTrainingProject,applyTrainingRun}')();
+test('consistency requires one full clear; valid clear retires pending targets',()=>{
+ const p={tasks:[],runs:[],lpDone:1,cpDone:0};
+ completionAPI.genCons(p);
+ assert.equal(p.tasks.length,6);
+ assert.deepEqual(p.tasks.filter(t=>t.a===0&&t.b===100).map(t=>t.n),[1]);
+ assert.ok(p.tasks.filter(t=>t.a!==0||t.b!==100).every(t=>t.n===2));
+ completionAPI.applyTrainingRun(p,{a:0,b:100,c:1,t:123,practice:false,startPos:false});
+ assert.equal(p.cpDone,1);assert.ok(p.tasks.every(t=>t.s!=='open'));
+ assert.equal(completionAPI.finishTrainingProject(p),false);
+});
+test('migration removes duplicated full-clear goals without changing history or custom partial goals',()=>{
+ const p={tasks:[{id:'a',m:'cons',a:0,b:100,n:5,s:'open'},{id:'b',m:'cons',a:0,b:100,n:9,s:'open',custom:true},{id:'c',m:'cons',a:20,b:80,n:5,s:'open',custom:true}],runs:[{a:20,b:80,c:3}],lpDone:1,cpDone:0};
+ const prior=structuredClone(p.runs);
+ assert.equal(completionAPI.normalizeFullClear(p),true);
+ assert.deepEqual(p.tasks.filter(t=>t.a===0&&t.b===100).map(t=>t.n),[1]);
+ assert.equal(p.tasks.find(t=>t.id==='c').n,5);assert.deepEqual(p.runs,prior);
+});
