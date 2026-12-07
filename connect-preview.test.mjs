@@ -59,3 +59,10 @@ test('booking defaults to on and explicit off survives reload',()=>{
  assert.equal(readBookingPreference(storage),true);
  assert.equal(writeBookingPreference({setItem(){throw Error('quota')}},false),false);
 });
+
+test('current Eclipse and Connect versions are diagnostic only and never override integrity',()=>{
+ const s=decodeSnapshot({...durable,version:3,runs:[],eclipseVersion:'v1.10.2-beta.1',connectVersion:'0.1.8',integrity:'unknown',integrityReasons:256});
+ assert.equal(s.eclipseVersion,'v1.10.2-beta.1');assert.equal(s.connectVersion,'0.1.8');assert.equal(s.reportedIntegrity,'unknown');assert.equal(s.integrity,'unknown');
+ assert.equal(decodeSnapshot(base).eclipseVersion,null);assert.equal(decodeSnapshot({...base,eclipseVersion:'<script>'}).eclipseVersion,null);
+ assert.equal(decodeSnapshot({...base,eclipseVersion:'not-loaded'}).eclipseVersion,'not-loaded');
+});

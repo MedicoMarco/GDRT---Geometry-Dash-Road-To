@@ -26,6 +26,9 @@ export function readBookingPreference(storage){
 export function writeBookingPreference(storage,enabled){
   try{storage.setItem(bookingPreferenceKey,enabled?'on':'off');return true;}catch{return false;}
 }
+function versionLabel(value){
+  return typeof value==='string'&&value.length<=64&&/^(?:not-loaded|v?\d+\.\d+\.\d+(?:-(?:alpha|beta|prerelease)(?:\.\d+)?)?)$/.test(value)?value:null;
+}
 export function decodeSnapshot(value) {
   const pct = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100;
   const id = n => Number.isSafeInteger(n) && n >= 0;
@@ -58,7 +61,7 @@ export function decodeSnapshot(value) {
         {modeTrace:decodeModeTrace(r.modeTrace,r.from,r.to)}:{})};
   });
   return {version:value.version,persistentPairing:value.version===3&&value.persistentPairing===true,historySaved:durable?value.historySaved:null,active:value.active,levelId:value.levelId,percent:value.percent,
-    practice:value.practice,startPos:value.startPos,runs,reportedIntegrity:reported(value.integrity),integrityReasons:decodeReasons(value.integrityReasons),integrity:'unknown'};
+    practice:value.practice,startPos:value.startPos,runs,eclipseVersion:versionLabel(value.eclipseVersion),connectVersion:versionLabel(value.connectVersion),reportedIntegrity:reported(value.integrity),integrityReasons:decodeReasons(value.integrityReasons),integrity:'unknown'};
 }
 if (typeof document !== 'undefined') {
   const el = id => document.getElementById(id);
@@ -121,7 +124,7 @@ if (typeof document !== 'undefined') {
     el('detail').textContent = s.active ? (s.practice?'Practice':'Classic')+(s.startPos?' · StartPos':'') : 'GD verbunden';
     el('progress').value = s.active?s.percent:0;
     el('percent').textContent = s.active?s.percent.toFixed(2)+' %':'–';
-    el('integrity').textContent = 'Eclipse/GD: '+report(s);
+    el('integrity').textContent = 'Eclipse/GD: '+report(s)+(s.eclipseVersion?' · Eclipse: '+(s.eclipseVersion==='not-loaded'?'nicht geladen':s.eclipseVersion):' · Eclipse-Version nicht übermittelt')+(s.connectVersion?' · Connect: '+s.connectVersion:'');
     el('history').textContent = s.historySaved===true ? 'Lokale Historie: gespeichert · '+s.runs.length+' / 500' : s.historySaved===false?'Lokale Historie: Speicherfehler – GD-Log prüfen':'Ältere Mod-Version · nur RAM';
     el('runs').textContent = planned.slice().reverse().map(({run:r,decision:d})=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r)+' · '+(labels[d.state]||'Ungeprüft')).join('\n')||'–';
     const last=planned.findLast(({run})=>run.end==='death'||run.end==='complete');
