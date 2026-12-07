@@ -50,14 +50,14 @@ function Convert-ClipKeys([string]$Shortcut) {
  else{return}
  $keys.ToArray()
 }
-$mutex=New-Object System.Threading.Mutex($false,'Local\GDRT-Website-Completion-Hotkey')
+$mutex=[System.Threading.Mutex]::new($false,'Local\GDRT-Website-Completion-Hotkey')
 $locked=$false;$http=$null
 try{
  $locked=$mutex.WaitOne(0)
  if(!$locked){throw 'A GDRT clip helper is already running.'}
  $handler=New-Object System.Net.Http.HttpClientHandler
  $handler.UseProxy=$false;$handler.AllowAutoRedirect=$false;$handler.UseCookies=$false
- $http=New-Object System.Net.Http.HttpClient($handler)
+ $http=[System.Net.Http.HttpClient]::new($handler)
  $http.Timeout=[TimeSpan]::FromSeconds(2)
  $tokenPath=Join-Path $env:LOCALAPPDATA 'GeometryDash\geode\mods\gdrt.connect\connect-token.txt'
  $seen=New-Object 'System.Collections.Generic.HashSet[string]'
@@ -70,17 +70,17 @@ try{
    if(!(Test-Path -LiteralPath $tokenPath)){Start-Sleep -Seconds 2;continue}
    $token=(Get-Content -LiteralPath $tokenPath -Raw).Trim()
    if($token -cnotmatch '^[a-f0-9]{64}$'){Start-Sleep -Seconds 2;continue}
-   $req=New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get,'http://127.0.0.1:28491/v1/snapshot')
-   $req.Headers.Authorization=New-Object System.Net.Http.Headers.AuthenticationHeaderValue('Bearer',$token)
+   $req=[System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Get,'http://127.0.0.1:28491/v1/snapshot')
+   $req.Headers.Authorization=[System.Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$token)
    $res=$null
    try{
     $res=$http.SendAsync($req).GetAwaiter().GetResult()
     if(!$res.IsSuccessStatusCode){Start-Sleep -Seconds 1;continue}
     $raw=$res.Content.ReadAsStringAsync().GetAwaiter().GetResult()
-    if($raw.Length -gt 4194304){continue}
+    if($raw.Length -gt 4194304){Start-Sleep -Seconds 1;continue}
     $snap=$raw|ConvertFrom-Json
    }finally{if($res){$res.Dispose()};$req.Dispose()}
-   if($snap.version -ne 3 -or $snap.historySaved -ne $true){continue}
+   if($snap.version -ne 3 -or $snap.historySaved -isnot [bool] -or !$snap.historySaved){Start-Sleep -Seconds 1;continue}
    $cfg=$null;$keys=@()
    if(Test-Path -LiteralPath $ConfigPath){
     try{$cfg=Get-Content -LiteralPath $ConfigPath -Raw|ConvertFrom-Json;if($cfg.enabled -is [bool] -and $cfg.enabled){$keys=@(Convert-ClipKeys $cfg.hotkey)}}catch{}
@@ -90,7 +90,7 @@ try{
     if($r.uid -cnotmatch '^[a-f0-9]{32}$' -or !$seen.Add([string]$r.uid)){continue}
     # First snapshot is baseline, never a request to clip buffered history.
     if(!$initialized -or !$keys.Count -or $r.timestamp -lt $started -or $r.timestamp -lt ($now-12) -or $r.timestamp -gt ($now+2)){continue}
-    if($r.levelId -le 22 -or $r.from -ne 0 -or $r.to -ne 100 -or $r.end -cne 'complete' -or $r.integrity -cne 'clear' -or $r.eligible -ne $true -or $r.practice -ne $false -or $r.startPos -ne $false){continue}
+    if($r.levelId -le 22 -or $r.from -ne 0 -or $r.to -ne 100 -or $r.end -cne 'complete' -or $r.integrity -cne 'clear' -or $r.eligible -isnot [bool] -or !$r.eligible -or $r.practice -isnot [bool] -or $r.practice -or $r.startPos -isnot [bool] -or $r.startPos){continue}
     # Only send to the intended game when it is foreground; never other apps.
     $pidFg=[GdrtClipInput]::ForegroundProcess()
     $proc=Get-Process -Id $pidFg -ErrorAction SilentlyContinue
