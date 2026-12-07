@@ -834,6 +834,8 @@ const clsOf=l=>{const d=(l.df||"").toLowerCase();for(const c of ["extreme","insa
 // Speicher
 const DBK="gdprofiles",DBV=2;let DB=null,DBNOTE=null,storedProfile=null;
 let gdrtAttemptModule=null;
+let gdrtSectionsModule=null;
+const gdrtSectionCache=new Map();
 // Gespeicherte Profile laden. Beschädigte Daten werden nie stillschweigend überschrieben, sondern vorher als Kopie gesichert.
 {let raw=null;try{storedProfile=raw=localStorage.getItem(DBK)}catch(e){}
  try{DB=JSON.parse(raw||"null")}catch(e){DB=null;if(raw){try{localStorage.setItem("gdcorrupt",raw);DBNOTE="Die gespeicherten Profildaten waren beschädigt. Eine Kopie wurde gesichert (Speicherschlüssel „gdcorrupt“), es startet ein leeres Profil. Falls du ein Backup hast, kannst du es unter Settings wiederherstellen."}catch(x){DBNOTE="Die gespeicherten Profildaten waren beschädigt und konnten nicht gesichert werden."}}}
@@ -1132,7 +1134,10 @@ function gdrtLearningPlanFor(pr){
    modeSegments=gdrtAttemptModule.performance.observedModeSegments(attempts);
   }catch{}
  }
- return {...gdrtLearningPlan(pr.marks,pr.hard,hotspots,byKey(pr.key)?.len,transitions),hotspots,transitions,modeSegments,attempts};
+ const base=gdrtLearningPlan(pr.marks,pr.hard,hotspots,byKey(pr.key)?.len,transitions);
+ const data=gdrtSectionCache.get(levelId);
+ const plan=data&&gdrtSectionsModule?gdrtSectionsModule.structuralPlan(data,base,byKey(pr.key)?.len):base;
+ return {...plan,hotspots,transitions,modeSegments,attempts};
 }
 const red=(pr,m,a,b)=>pr.tasks.some(t=>t.m==m&&((Math.abs(t.a-a)<=8&&Math.abs(t.b-b)<=8)||(t.a<=a&&t.b>=b&&(b-a)/(t.b-t.a)>.85)||(a<=t.a&&b>=t.b&&(t.b-t.a)/(b-a)>.85)));
 function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<5||(m==="learn"&&b-a>25))return null;if(a===0&&b===100){if(pr.tasks.some(t=>t.a===0&&t.b===100))return null;n=1;desc="Finaler Full Clear"}if(!custom&&m==="cons"&&!(a===0&&b===100)&&red(pr,m,a,b))return null;const t={id:uid(),m,a,b,desc,n,st,s:"open",custom:!!custom,paid:0,...(!custom?{autoBase:n}:{})};pr.tasks.push(t);return t}
@@ -1267,12 +1272,13 @@ function gdrtEvidenceHtml(pr,plan){
  ${plan.goals.map(g=>`<div class="row"><b>${g.a}–${g.b} %</b><span class="note">${esc(g.desc)}</span></div>`).join("")}
  <p class="note">Beim Übernehmen können offene automatische Ziele ohne Fortschritt ersetzt werden.</p>
  <button class="lk" id="adoptLearningPlan" ${pr.paused?"disabled":""}>Lernplan übernehmen</button></details>`;
+ const structure=plan.structure?`<details><summary>Erkannte Gameplay-Parts (${plan.structure.parts.length})</summary><p class="note">Geschätzte Portalpositionen aus der originalen Level-Geometrie · keine verifizierten Creator-Grenzen.</p>${plan.structure.parts.map(p=>`<div class="row"><b>${p.from.toFixed(2)}–${p.to.toFixed(2)} %</b><span>${esc(gdrtSectionsModule.partLabel(p))}</span></div>`).join("")}</details>`:"";
  const changeList=plan.transitions.length?`<details><summary>Beobachtete Gamemode-Wechsel (${plan.transitions.length})</summary>${plan.transitions.map(x=>`<div class="row"><b>ca. ${x.at} %</b> <span>${esc(x.label)}</span></div>`).join("")}</details>`:"<p class=\"note\">Für dieses Level sind noch keine Gamemode-Wechsel aufgezeichnet.</p>";
  const modes=plan.modeSegments.length?`<details><summary>Gamemodes im längsten beobachteten Run</summary>${plan.modeSegments.map(x=>`<div class="row"><b>${perfFormat(x.from)} – ${perfFormat(x.to)}</b> <span>${esc(x.label)}</span></div>`).join("")}</details>`:"";
  const extra=gdrtAttemptModule?.performance?.extraPracticeGoal?.(pr,plan.hotspots);
  const supplemental=extra?`<div style="margin:12px 0"><b>Optionaler Zusatzrun · ${extra.from}–${extra.to} %</b><p class="note">${extra.deaths}/${extra.reached} Tode bei ${extra.hotspotFrom}–${extra.hotspotTo} %. Der Zusatzrun zählt separat von der Learning Phase.</p><button class="lk" id="addPracticeGoal">Zusatzrun als Ziel übernehmen</button></div>`:"";
  const coach=next?`<div style="margin:12px 0"><b>Smart Training Coach</b><p style="margin:6px 0">${next.task.a}–${next.task.b} % · noch ${next.left} Erfolge<br><span class="note">${next.hotspot?`Belegte Schwachstelle bei ${next.hotspot.hotspotFrom}–${next.hotspot.hotspotTo} % (${next.hotspot.deaths}/${next.hotspot.reached} Tode).`:"Nächstes offenes Ziel in deiner aktuellen Phase."}</span></p><button class="lk" data-fill="${esc(next.task.id)}">Run eintragen</button></div>`:"";
- return `<div class="box" id="sectionAnalysis" data-project="${esc(pr.key)}" style="margin-bottom:14px"><h3 style="margin-top:0">Abschnittsanalyse</h3><p class="note">${sources} · Vollständige und teilweise Durchläufe aus gespeicherten Runs.</p>${changeList}${modes}${sections.map(x=>`<div style="margin:8px 0"><div class="row"><b>${x.a}–${x.b} %</b><span class="note">${x.passes} vollständig · ${x.partial} teilweise</span></div><div class="prog"><i style="width:${x.observed?100*x.passes/x.observed:0}%"></i></div></div>`).join("")}${coach}${supplemental}${preview}${gdrtReadinessHtml(plan)}</div>`;
+ return `<div class="box" id="sectionAnalysis" data-project="${esc(pr.key)}" style="margin-bottom:14px"><h3 style="margin-top:0">Abschnittsanalyse</h3><p class="note">${sources} · Vollständige und teilweise Durchläufe aus gespeicherten Runs.</p>${structure}${changeList}${modes}${sections.map(x=>`<div style="margin:8px 0"><div class="row"><b>${x.a}–${x.b} %</b><span class="note">${x.passes} vollständig · ${x.partial} teilweise</span></div><div class="prog"><i style="width:${x.observed?100*x.passes/x.observed:0}%"></i></div></div>`).join("")}${coach}${supplemental}${preview}${gdrtReadinessHtml(plan)}</div>`;
 }
 function gdrtReadinessHtml(plan){
  const result=gdrtAttemptModule?.performance?.trainingReadiness?.(plan.attempts,plan.points,plan.transitions);
@@ -2002,6 +2008,13 @@ window.gdrtConnect={
   $("connectLive").hidden=!snapshot;
   if(!snapshot)return;
   const {active,levelId,percent}=snapshot;
+  if(active&&levelId>22&&snapshot.sectionAnalysis&&gdrtSectionsModule){
+   const data=gdrtSectionsModule.decodeSections(snapshot.sectionAnalysis);
+   if(data&&JSON.stringify(data)!==JSON.stringify(gdrtSectionCache.get(levelId))){
+    gdrtSectionCache.set(levelId,data);if(gdrtSectionCache.size>100)gdrtSectionCache.delete(gdrtSectionCache.keys().next().value);
+    if(PR()?.key==="g"+levelId&&!$("train").classList.contains("hid"))renderTrain();
+   }
+  }
   const name=levelId>22?byKey("g"+levelId)?.n:null;
   $("connectLevel").textContent=active?(name||"Level #"+levelId):"Kein aktives Level";
   $("connectPercent").textContent=active?percent.toLocaleString("de-DE",{maximumFractionDigits:1})+" %":"";
@@ -2032,6 +2045,7 @@ window.gdrtConnect={
    }
    for(const levelId of affectedLevels){
     const project=P.train.projects["g"+levelId];
+    if(project&&gdrtSectionCache.has(levelId)&&gdrtSectionsModule)gdrtApplyLearningPlan(project,gdrtLearningPlanFor(project),P.train.paid);
     if(!project||!connectReceipts.adjustTrainingGoals(project,connectReceipts.attemptsFor(draft,P.id,levelId),P.train.paid))continue;
     const out={xp:0,done:0,goals:[]};
     out.xp=evalTasks(project,out);phase(project,out);
@@ -2072,6 +2086,7 @@ $("connectOpen").onclick=()=>{
 };
 renderDashboard();
 Object.assign(window,{askDone,startTraining,editProfile,L});window.__ready=true;
+if(location.protocol!=="file:")import("./training-sections.mjs").then(m=>{gdrtSectionsModule=m}).catch(e=>console.warn("Abschnittserkennung nicht verfügbar",e));
 if(location.protocol!=="file:")import("./connect-receipts.mjs").then(m=>{gdrtAttemptModule=m;if(!$("home").classList.contains("hid"))renderDashboard();if(!$("train").classList.contains("hid"))renderTrain();if(!$("perf").classList.contains("hid"))renderPerformance();loadConnect()}).catch(e=>console.warn("Attempt-Auswertung nicht verfügbar",e));
 })().catch(e=>{document.body.insertAdjacentHTML("afterbegin","<pre style='color:#e5484d;padding:12px;white-space:pre-wrap'>Startfehler: "+String(e&&e.message||e).replace(/[<&]/g,"")+"</pre>");console.error(e)});
 </script></body></html>

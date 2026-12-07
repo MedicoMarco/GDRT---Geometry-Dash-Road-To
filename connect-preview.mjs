@@ -1,3 +1,4 @@
+import {decodeSections} from './training-sections.mjs';
 import {planSnapshot} from './connect-training.mjs';
 import {readLedger} from './connect-receipts.mjs';
 import {decodeModeTrace,validActiveMs} from './training-performance.mjs';
@@ -61,7 +62,7 @@ export function decodeSnapshot(value) {
         {modeTrace:decodeModeTrace(r.modeTrace,r.from,r.to)}:{})};
   });
   return {version:value.version,persistentPairing:value.version===3&&value.persistentPairing===true,historySaved:durable?value.historySaved:null,active:value.active,levelId:value.levelId,percent:value.percent,
-    practice:value.practice,startPos:value.startPos,runs,eclipseVersion:versionLabel(value.eclipseVersion),connectVersion:versionLabel(value.connectVersion),reportedIntegrity:reported(value.integrity),integrityReasons:decodeReasons(value.integrityReasons),integrity:'unknown'};
+    practice:value.practice,startPos:value.startPos,runs,sectionAnalysis:value.version===3?decodeSections(value.sectionAnalysis):null,eclipseVersion:versionLabel(value.eclipseVersion),connectVersion:versionLabel(value.connectVersion),reportedIntegrity:reported(value.integrity),integrityReasons:decodeReasons(value.integrityReasons),integrity:'unknown'};
 }
 if (typeof document !== 'undefined') {
   const el = id => document.getElementById(id);
