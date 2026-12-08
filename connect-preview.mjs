@@ -130,7 +130,7 @@ if (typeof document !== 'undefined') {
     el('runs').textContent = planned.slice().reverse().map(({run:r,decision:d})=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r)+' · '+(labels[d.state]||'Ungeprüft')).join('\n')||'–';
     const last=planned.findLast(({run})=>run.end==='death'||run.end==='complete');
     updateConnection(connectionStatus,s,last&&{
-      range:last.run.from.toLocaleString('de-DE',{maximumFractionDigits:1})+'–'+
+      range:(last.run.startPos?'StartPos · ':last.run.practice?'Practice · ':'Normal · ')+last.run.from.toLocaleString('de-DE',{maximumFractionDigits:1})+'–'+
         last.run.to.toLocaleString('de-DE',{maximumFractionDigits:1})+' %',
       result:['assisted','unknown'].includes(last.decision.state)?report(last.run):(labels[last.decision.state]||'Ungeprüft')
     });
