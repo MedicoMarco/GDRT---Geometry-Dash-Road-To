@@ -101,9 +101,11 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   assert.deepEqual(Object.keys(db.connectReceipts.owners),[uid('1')]);
   assert.equal(project(db).runs.length,1);
   assert.equal(db.connectAttempts.entries[uid('1')].to,12);
-  await page.locator('#deathHeatmap').getByText('Normal Mode',{exact:true}).waitFor();
-  assert.match(await page.locator('#deathHeatmap').textContent(),/1 beobachtete Attempts/);
-  assert.match(await page.locator('#deathHeatmap [title]').nth(2).getAttribute('title'),/1 Tode \/ 1 erreicht/);
+  await page.locator('#deathHeatmap').getByText('Startpos',{exact:true}).waitFor();
+  assert.equal(await page.locator('#deathHeatmap').getByText('Normal Mode',{exact:true}).count(),0);
+  assert.match(await page.locator('#deathHeatmap').textContent(),/0 beobachtete Attempts/);
+  await page.locator('[data-mode=zero]').click();
+  assert.ok(await page.locator('[data-mode=learn]').evaluate(el=>el.classList.contains('on')));
   assert.deepEqual(project(db).tasks.map(x=>x.s),['done','open']);
   assert.equal(db.profiles.p1.xpLog.reduce((sum,x)=>sum+x.xp,0),68);
 
@@ -137,6 +139,13 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   assert.equal(project(db).runs.length,2);
   assert.equal(project(db).lpDone,1);
   assert.equal(db.profiles.p1.xpLog.reduce((sum,x)=>sum+x.xp,0),509);
+  await page.locator('[data-mode=zero]').click();
+  await page.locator('#deathHeatmap').getByText('Normal Mode',{exact:true}).waitFor();
+  assert.equal(await page.locator('#deathHeatmap').getByText('Startpos',{exact:true}).count(),0);
+  assert.match(await page.locator('#trainingGoals').textContent(),/Schließe zuerst den Consistency Builder/);
+  assert.match(await page.locator('#deathHeatmap [title]').nth(2).getAttribute('title'),/1 Tode \/ 1 erreicht/);
+  await page.locator('[data-mode=learn]').click();
+  db=await storage();
 
   const waiting=await context.newPage();
   await waiting.goto(url);
@@ -244,6 +253,7 @@ test('preview and adopt level-specific learning goals on mobile, then reload the
   };
   await page.goto(url);
   await openTraining();
+  await page.locator('#sectionAnalysisDetails summary').first().click();
   await page.locator('#sectionAnalysis').getByText(/Connect-Fehlversuche/).waitFor();
   await page.locator('#trainingReadiness').getByText(/\d+ \/ 100/).waitFor();
   await page.locator('#trainingMarkers summary').click();
@@ -252,7 +262,6 @@ test('preview and adopt level-specific learning goals on mobile, then reload the
   await page.getByRole('button',{name:'Marker hinzufügen'}).click();
   assert.ok((await saved()).train.projects.g10109.tasks.some(g=>g.id===untouched.id));
 
-  await page.getByText('Abschnittsanalyse / Lernplan',{exact:true}).click();
   const preview=page.locator('#learningPlanPreview');
   await preview.locator('summary').click();
   await preview.getByText(/Abschnitt 1 lernen/).waitFor();
@@ -270,11 +279,13 @@ test('preview and adopt level-specific learning goals on mobile, then reload the
 
   await page.reload();
   await openTraining();
+  await page.locator('#sectionAnalysisDetails summary').first().click();
   await page.locator('#sectionAnalysis').getByText(/Manuelle Marker.*Connect-Fehlversuche/).waitFor();
   assert.deepEqual((await saved()).train.projects.g10109.tasks,goals);
 
   await page.locator('#trAdd input').fill('The Nightmare');
   await page.locator('#trAdd li').filter({hasText:'The Nightmare'}).first().click();
+  await page.locator('#sectionAnalysisDetails summary').first().click();
   await page.locator('#sectionAnalysis').getByText(/Prozentbasierte Aufteilung/).waitFor();
   const fresh=(await saved()).train.projects.g13519;
   assert.ok(fresh.tasks.every(g=>g.b-g.a>=6&&g.b-g.a<=18));
@@ -397,6 +408,7 @@ test('an optional hotspot run stays open when the required learning phase ends',
   await page.goto(url);
   await page.waitForFunction(()=>window.__ready===true);
   await page.locator('nav [data-t=train]').click();
+  await page.locator('#sectionAnalysisDetails summary').first().click();
   await page.getByRole('button',{name:'Zusatzrun als Ziel übernehmen'}).click();
   await page.locator('#rA').fill('0');
   await page.locator('#rB').fill('10');
