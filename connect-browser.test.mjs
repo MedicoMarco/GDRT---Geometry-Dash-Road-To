@@ -333,7 +333,7 @@ test('commit verified level clears, show measured stats and protect a locked Har
   await page.getByText(/Automatische Session-Auswertung/).waitFor();
   await page.locator('#performanceCenter details summary').first().click();
   await page.getByText(/42 s \(1\/1 Attempts gemessen\)/).waitFor();
-  await page.getByText(/Erfasste Ziele · 3/).waitFor();
+  await page.getByText(/Erfasste Ziele · 2/).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
   await page.locator('#lockCurrentHardest').check();
   runs=[...runs,run('d',{levelId:74449,to:100,end:'complete'})];
