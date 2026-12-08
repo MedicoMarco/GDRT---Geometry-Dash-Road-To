@@ -194,13 +194,15 @@ if (typeof document !== 'undefined') {
     stopBooking();
     const current=generation;
     let checkRemember=remember;
-    let delay=500;
+    let delay=500, supportsTrainingContext=false;
     async function poll() {
       if (current!==generation) return;
       const abort=new AbortController();controller=abort;
       const timeout=setTimeout(()=>abort.abort(),3000);
       try {
-        const response=await fetch('http://127.0.0.1:28491/v1/snapshot',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:abort.signal,credentials:'omit',redirect:'error',targetAddressSpace:'loopback'});
+        const ids=supportsTrainingContext?host?.trainingContext?.(window):null;
+        const query=Array.isArray(ids)?'?training='+ids.filter(id=>Number.isSafeInteger(id)&&id>22&&id<=2147483647).slice(0,100).join(','):'';
+        const response=await fetch('http://127.0.0.1:28491/v1/snapshot'+query,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:abort.signal,credentials:'omit',redirect:'error',targetAddressSpace:'loopback'});
         if(current!==generation)return;
         if(response.status===401){
           stop();stopBooking();latest=null;
@@ -214,7 +216,9 @@ if (typeof document !== 'undefined') {
           return;
         }
         if (!response.ok) throw Error('HTTP '+response.status);
-        const snapshot=decodeSnapshot(await response.json());
+        const raw=await response.json();
+        const snapshot=decodeSnapshot(raw);
+        supportsTrainingContext=raw.trainingContext===true;
         if(current!==generation)return;
         if(checkRemember){
           checkRemember=false;
