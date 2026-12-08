@@ -133,3 +133,26 @@ test('rolling session baseline compares pooled comparable attempts and excludes 
   assert.equal(sessionBaseline(startpos,'normal'),null);
   assert.equal(sessionBaseline(startpos,'startpos').delta,20);
 });
+
+test('Startpos baseline excludes unmatched positions and reweights historical mix',()=>{
+ const rows=[];
+ const start=1700000000;
+ const add=(offset,n,from,to)=>{
+   for(let i=0;i<n;i++)rows.push(sample({timestamp:start+offset+i,from,to,startPos:true}));
+ };
+ add(0,10,20,50);add(2000,10,20,50);add(4000,5,20,60);add(4000,10,80,100);
+ const baseline=sessionBaseline(sessionStats(rows,()=>'today'),'startpos');
+ assert.deepEqual(baseline,{current:40,average:30,delta:10,currentAttempts:5,priorAttempts:20,priorSessions:2});
+ assert.equal(sessionBaseline(sessionStats(rows.filter(r=>r.from===80||r.timestamp<start+4000),()=>'today'),'startpos'),null);
+});
+test('Startpos historical averages are standardized to current position distribution',()=>{
+ const rows=[],start=1700000000;
+ const add=(offset,n,from,to)=>{for(let i=0;i<n;i++)rows.push(sample({timestamp:start+offset+i,from,to,startPos:true}));};
+ add(0,15,10,50);add(0,3,80,90);
+ add(2000,15,10,50);add(2000,3,80,90);
+ add(4000,2,10,50);add(4000,8,80,90);
+ const result=sessionBaseline(sessionStats(rows,()=>'today'),'startpos');
+ assert.equal(result.current,16);
+ assert.equal(result.average,16);
+ assert.equal(result.delta,0);
+});
