@@ -258,6 +258,7 @@ label{color:var(--ui-muted);font-size:12px;letter-spacing:.025em;text-transform:
   </div>
     <div class="road-options"><div><label for="nvl">Bekanntheit der Level</label><select id="nvl" class="inp"><option value="0">Bekannte Level bevorzugen (viele Downloads)</option><option value="1" selected>Ausgewogen</option><option value="2">Auch weniger bekannte Level (wenige Downloads)</option></select><p class="note" id="nvlN" style="margin:6px 0 0"></p></div>
     <div><label for="stp">Sprunggröße</label><select id="stp" class="inp"><option value="1">Mikro (so viele Stufen wie möglich)</option><option value="1.4">Fein</option><option value="2">Normal</option><option value="3">Grob</option><option value="4.5">Sprunghaft (wenige Stufen)</option></select></div></div>
+  <div style="margin-top:14px"><label for="roadStyle">Road-Strategie</label><select class="inp" id="roadStyle"><option value="balanced">Balanced · ausgewogen</option><option value="fast">Fast · weniger Zwischenlevel</option><option value="skill">Skill · Zielskills gezielt aufbauen</option><option value="enjoyment">Enjoyment · Spielspaß priorisieren</option><option value="consistency">Consistency · kleinere Schritte</option></select><p class="note" id="roadStyleHint"></p></div>
   <button class="go" id="go">Meine Road erstellen <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-arrow"/></svg></button>
  </div>
  <div id="roadProgression"></div><div id="out"></div>
@@ -395,7 +396,36 @@ const safeVid=v=>{try{const u=new URL(String(v||""));return u.protocol=="https:"
 const PID=()=>{try{return localStorage.getItem("gdcur")||"p1"}catch(e){return"p1"}};
 const lk=l=>l.gid?"g"+l.gid:"n"+l.n.toLowerCase();
 const isDone=l=>typeof P!=="undefined"&&!!findDone(l);
-const MD=()=>({m:1,pen:3.5});
+/* BEGIN ROAD DISCOVERY POLICY */
+function roadStylePolicy(style){
+ const all={
+  balanced:{m:1,pen:3.5,skill:1,enjoy:0,extra:1,label:"Balanced",hint:"Ausgewogene Schwierigkeitssprünge und passende Skill-XP."},
+  fast:{m:1.55,pen:2.8,skill:.8,enjoy:0,extra:0,label:"Fast",hint:"Weniger Zwischenlevel; größere Schwierigkeitssprünge."},
+  skill:{m:.85,pen:3.5,skill:1.65,enjoy:0,extra:1.25,label:"Skill",hint:"Mehr Vorbereitung für die dokumentierten Zielskills."},
+  enjoyment:{m:1,pen:3.5,skill:.75,enjoy:1.3,extra:.5,label:"Enjoyment",hint:"Bevorzugt gut bewertete Level; unbekannte Bewertungen bleiben neutral."},
+  consistency:{m:.7,pen:5.5,skill:1.05,enjoy:.2,extra:1,label:"Consistency",hint:"Kleinere Sprünge, mehr Zwischenlevel und weniger Ausreißer."}
+ };
+ return Object.hasOwn(all,style)?all[style]:all.balanced;
+}
+function normalizedRoadStyle(style){return ["balanced","fast","skill","enjoyment","consistency"].includes(style)?style:"balanced";}
+function cleanWatchlist(keys){
+ return Array.isArray(keys)?[...new Set(keys.filter(k=>typeof k==="string"&&/^g[1-9][0-9]{0,9}$/.test(k)))].slice(0,200):[];
+}
+function discoveryRank(levels,{base=null,target=null,focus=[],limit=3}={}){
+ const lo=base===null?-Infinity:base-.25,hi=base===null?Infinity:base+3.5;
+ const ideal=base===null?null:base+1.35;
+ return levels.filter(l=>Number.isFinite(l.d)&&l.d>=lo&&l.d<=hi&&(target===null||l.d<target))
+ .map(l=>{
+  const skills=focus.filter(n=>l.skills.includes(n));
+  const enjoyment=Number.isFinite(l.e)?Math.max(0,Math.min(10,l.e)):null;
+  const difficulty=ideal===null?-l.d*.6:-Math.abs(l.d-ideal)*1.25;
+  return {...l,matched:skills,score:difficulty+skills.length*1.1+(enjoyment===null?0:(enjoyment-5)*.24)};
+ }).sort((a,b)=>b.score-a.score||a.d-b.d||a.id-b.id).slice(0,limit);
+}
+/* END ROAD DISCOVERY POLICY */
+const MD=()=>roadStylePolicy(S.roadStyle);
+function syncRoadStyle(){const style=normalizedRoadStyle(S.roadStyle);$("roadStyle").value=style;$("roadStyleHint").textContent=roadStylePolicy(style).hint;}
+$("roadStyle").addEventListener("change",()=>{S.roadStyle=normalizedRoadStyle($("roadStyle").value);syncRoadStyle();save();});
 const Q=l=>l.pt?.55:1;
 const dlFmt=n=>{try{return new Intl.NumberFormat("de-DE",{notation:"compact",maximumFractionDigits:1}).format(n)}catch(e){return Number(n).toLocaleString("de-DE")}};
 /* Bekanntheit: Download-Rang eines Levels unter den 80 Leveln mit der nächstliegenden Schwierigkeit (0 = am wenigsten, 1 = am meisten Downloads). Level ohne Downloadzahl haben keinen Wert und bleiben neutral. */
@@ -415,7 +445,7 @@ const PW=k=>typeof P==="undefined"||!P.set.weak||P.skills[k]==null?1:1+(5-P.skil
 let S={a:null,b:null,wish:[],ex:[],route:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem("gdroad_"+PID())||(PID()=="p1"?localStorage.getItem("gdroad"):null)||"{}"))}catch(e){}
 delete S.mode;
-if(S.catalogVersion!==CATALOG_META.version)S={a:null,b:null,wish:[],ex:[],route:null,step:S.step||2,nov:S.nov??1,catalogVersion:CATALOG_META.version};
+if(S.catalogVersion!==CATALOG_META.version)S={a:null,b:null,wish:[],ex:[],route:null,step:S.step||2,nov:S.nov??1,roadStyle:normalizedRoadStyle(S.roadStyle),catalogVersion:CATALOG_META.version};
 const save=()=>{try{S.catalogVersion=CATALOG_META.version;localStorage.setItem("gdroad_"+PID(),JSON.stringify(S))}catch(e){}};
 const col=t=>`hsl(${(150-(t-10)*5.5+360)%360} 80% 58%)`;
 const badge=l=>`<span class="tier" style="background:${col(Math.max(1,l.t||30))}">${l.r?"Rang #"+l.r+(l.v?" · Tier "+l.t:""):l.v?"Tier "+l.t:"Tier unbekannt"}</span>`;
@@ -428,7 +458,7 @@ function AC(root,ph,cb){root.innerHTML=`<input placeholder="${ph}" autocomplete=
  i.oninput=i.onfocus=show;i.onblur=()=>setTimeout(()=>u.style.display="none",120);
  u.onmousedown=e=>{const li=e.target.closest("li");if(li){cb(+li.dataset.i);i.value="";u.style.display="none"}}}
 function stat(){ $("st").textContent=`${L.length.toLocaleString("de-DE")} Level · ${CATALOG_META.gddp} mit GDDP-Tags · ${CATALOG_META.xp} mit Original-XP · ${CATALOG_META.startpos} Startpos-Kopien`; }
-function drawSel(){stat();for(const[k,id]of[["a","selA"],["b","selB"]]){const l=L[S[k]];$(id).innerHTML=l?`${cover(l)}<div><b>${esc(l.n)}</b><br>${badge(l)}</div>`:`<span class="note">Noch nichts gewählt</span>`}
+function drawSel(){syncRoadStyle();stat();for(const[k,id]of[["a","selA"],["b","selB"]]){const l=L[S[k]];$(id).innerHTML=l?`${cover(l)}<div><b>${esc(l.n)}</b><br>${badge(l)}</div>`:`<span class="note">Noch nichts gewählt</span>`}
  for(const[k,id]of[["wish","chW"],["ex","chX"]])$(id).innerHTML=S[k].map(i=>`<span class="chip">${esc(L[i].n)}<button data-k="${k}" data-i="${i}" aria-label="Entfernen">×</button></span>`).join("")}
 AC($("acA"),"Level suchen …",i=>{S.a=i;drawSel();save()});
 AC($("acB"),"Level suchen …",i=>{S.b=i;drawSel();save()});
@@ -444,7 +474,7 @@ function gen(a,b,wish,ex,measured={}){
  if(!targets.length)notes.push('Für das Ziel fehlen GDDP-Skillsets und XP. Die Road orientiert sich an der Schwierigkeit.');
  if(!cand.length)return{path:[],w,ws,notes:[...notes,'Keine passenden Zwischenlevel im Katalog. Wähle ein näher liegendes Ziel oder ergänze den zentralen Katalog.']};
  const wanted=wish.map(i=>L[i]).filter(l=>cand.includes(l)),weak=targets.filter(n=>(progress[n]?.level||1)<=2),extra=P&&P.set.weak===false?0:Math.min(4,weak.length);
- let n=Math.min(18,cand.length,Math.max(wanted.length,Math.max(1,Math.round(gap/((S.step||2)*MD().m))-1)+extra)),path=[],previous=a;
+ const policy=MD();let n=Math.min(Math.max(18,Math.min(30,wanted.length)),cand.length,Math.max(wanted.length,Math.max(1,Math.round(gap/((S.step||2)*policy.m))-1)+Math.round(extra*policy.extra))),path=[],previous=a;
  const projected=Object.fromEntries(Object.entries(progress).map(([name,v])=>[name,v.xp]));
  for(let i=0;i<n;i++){
   const ideal=a.d+gap*(i+1)/(n+1),remaining=wanted.filter(l=>!path.includes(l)),left=n-i;
@@ -452,30 +482,32 @@ function gen(a,b,wish,ex,measured={}){
   if(remaining.length>=left)pool=pool.filter(l=>remaining.includes(l));
   if(!pool.length)break;
   const nextWish=remaining.slice().sort((x,y)=>x.d-y.d)[0];if(nextWish)pool=pool.filter(l=>l.d<=nextWish.d||l===nextWish);
-  const scored=pool.map(l=>{const xp=gdrtSkillXP(l);let training=0;for(const name of targets){const gain=xp[name]||0,current=projected[name]||0,base=progress[name]?.xp||0;training+=gain*weight(name)/(1+(current-base)/6)}return{l,score:-Math.abs(l.d-ideal)*1.4-Math.max(0,l.d-previous.d-gap/(n+1)*1.8)*MD().pen+training*1.8+(wanted.includes(l)?8:0)-Math.min(3,HC(l))*.7+NV(l)}}).sort((x,y)=>y.score-x.score||x.l.d-y.l.d);
+  const scored=pool.map(l=>{const xp=gdrtSkillXP(l);let training=0;for(const name of targets){const gain=xp[name]||0,current=projected[name]||0,base=progress[name]?.xp||0;training+=gain*weight(name)/(1+(current-base)/6)}return{l,score:-Math.abs(l.d-ideal)*1.4-Math.max(0,l.d-previous.d-gap/(n+1)*1.8)*policy.pen+training*1.8*policy.skill+(Number.isFinite(l.e)?(l.e-5)*policy.enjoy:0)+(wanted.includes(l)?8:0)-Math.min(3,HC(l))*.7+NV(l)}}).sort((x,y)=>y.score-x.score||x.l.d-y.l.d);
   if(!scored.length)break;const chosen=scored[0].l;path.push(chosen);for(const[name,v]of Object.entries(gdrtSkillXP(chosen)))projected[name]=(projected[name]||0)+v;previous=chosen;
  }
  if(weak.length)notes.push(`Trainingsfokus: ${weak.join(', ')}. Niedrige Skilllevel erhalten mehr passende Zwischenlevel mit echten XP.`);
  if(!wanted.every(l=>path.includes(l)))notes.push('Nicht alle Wunschlevel lassen sich in aufsteigender Schwierigkeit einbauen.');
  const unsupported=targets.filter(name=>!cand.some(l=>(gdrtSkillXP(l)[name]||0)>0));if(unsupported.length)notes.push(`Für ${unsupported.join(', ')} gibt es im passenden Bereich keine Level mit dokumentierten XP.`);
  if(+S.nov==0||+S.nov==2){const fm=fameMap(),hit=path.filter(l=>fm.has(l.id)).length;notes.push(fm.size?`Bekanntheit: ${+S.nov==0?"Bekannte":"Weniger bekannte"} Level werden anhand der Downloadzahlen bevorzugt (im Vergleich zu Leveln ähnlicher Schwierigkeit). Für ${hit} von ${path.length} Zwischenleveln liegt eine Downloadzahl vor.`:"Für die Auswahl nach Bekanntheit sind keine Downloadzahlen vorhanden, sie wird deshalb nicht berücksichtigt.")}
- return{path,w,ws,notes,targets};
+ return{path,w,ws,notes,targets,style:normalizedRoadStyle(S.roadStyle)};
 }
 function lvlCard(l,i,kind,prev,cov,r){
  const done=isDone(l),target=L[S.b],focus=target?gdrtTargets(target).filter(n=>(gdrtSkillXP(l)[n]||0)>0).sort((a,b)=>gdrtWeakness(b)-gdrtWeakness(a)):[],ex=kind==='start'?'Dein Ausgangspunkt. Trage deinen Abschluss im Profil ein, damit seine XP und die Quest-Freischaltung zählen.':kind==='end'?'Dein Ziel. Seine GDDP-Skillsets bestimmen die Vorbereitung.':focus.length?`Gibt XP für ${focus.map(esc).join(', ')} und bereitet dich auf ${esc(target.n)} vor.`:'Verkleinert den Schwierigkeitssprung. Für die Zielskills sind hier keine XP dokumentiert.';
  return `<div class="card ${kind}${done?' done':''}"><div class="cv" data-d="${l.id}" style="position:relative">${cover(l,1)}${thumb(l)}</div><div class="bd"><div class="tag">${kind==='start'?'Current Hardest':kind==='end'?'Target Level':'Schritt '+i}</div><h3>${esc(l.n)} ${badge(l)}</h3><div class="rt">${tagsOf(l).map(t=>`<span class="tg sc gddp">${esc(t.t)}</span>`).join('')}</div>${gdrtXPChips(l)}<div class="meta"><span>${l.len?Math.floor(l.len/60)+':'+String(l.len%60).padStart(2,'0'):'Dauer unbekannt'}</span><span>Enjoyment ${l.e==null?'–':Number(l.e).toFixed(2)}</span>${l.gid?`<span>ID ${l.gid}</span>`:''}${l.dl!=null?`<span>${dlFmt(l.dl)} Downloads</span>`:''}</div><div class="exp"><b>Warum dieses Level?</b> ${ex}</div><div class="row"><button class="lk" data-d="${l.id}">Details</button><button class="lk" data-tr="${l.id}">Training</button>${kind==='mid'?`<button class="lk" data-rg="${i}">Neu generieren</button><button class="lk" data-alt="${i}">Alternativen</button><label class="ck" style="margin:0;text-transform:none;letter-spacing:0;color:var(--tx)"><input type="checkbox" data-c="${l.id}" ${done?'checked':''}> Geschafft</label>`:''}</div></div></div>`;
 }
-function render(){renderRoadProgression();const r=S.route;if(!r){$('out').innerHTML='';return}if(r.err){$('out').innerHTML=`<div class="warn">${esc(r.err)}</div>`;return}const a=L[S.a],b=L[S.b];if(!a||!b)return;const path=(r.path||[]).map(i=>L[i]).filter(Boolean),done=path.filter(isDone).length,targets=gdrtTargets(b);let prev=a;const cards=path.map((l,i)=>{const card=lvlCard(l,i+1,'mid',prev,[],r);prev=l;return card}).join('');$('out').innerHTML=`${(r.notes||[]).map(n=>`<div class="warn">${esc(n)}</div>`).join('')}<div class="why"><b>Deine Road nach ${esc(b.n)}</b><p>${path.length} Zwischenlevel mit aufsteigender Schwierigkeit. ${targets.length?`Dein Trainingsfokus: ${targets.map(esc).join(', ')}. Die Auswahl berücksichtigt deine erspielten Skilllevel und echte GDDP-XP.`:'Für dieses Ziel sind noch keine GDDP-Skillsets verfügbar.'}</p></div><div class="row" style="justify-content:space-between"><b>Fortschritt</b><span class="row"><span class="note">${done} / ${path.length} geschafft</span><button class="lk" id="regen">Gesamte Route neu generieren</button></span></div><div class="prog"><i style="width:${path.length?done/path.length*100:0}%"></i></div><div class="tl">${lvlCard(a,0,'start',a,[],r)}${cards}${lvlCard(b,0,'end',prev,[],r)}</div>`}
+function render(){renderRoadProgression();const r=S.route;if(!r){$('out').innerHTML='';return}if(r.err){$('out').innerHTML=`<div class="warn">${esc(r.err)}</div>`;return}const a=L[S.a],b=L[S.b];if(!a||!b)return;const path=(r.path||[]).map(i=>L[i]).filter(Boolean),done=path.filter(isDone).length,targets=gdrtTargets(b);let prev=a;const cards=path.map((l,i)=>{const card=lvlCard(l,i+1,'mid',prev,[],r);prev=l;return card}).join('');$('out').innerHTML=`${(r.notes||[]).map(n=>`<div class="warn">${esc(n)}</div>`).join('')}<div class="why"><b>Deine Road nach ${esc(b.n)}</b><p>${esc(roadStylePolicy(r.style).label)} Road · ${path.length} Zwischenlevel mit aufsteigender Schwierigkeit. ${targets.length?`Dein Trainingsfokus: ${targets.map(esc).join(', ')}. Die Auswahl berücksichtigt deine erspielten Skilllevel und echte GDDP-XP.`:'Für dieses Ziel sind noch keine GDDP-Skillsets verfügbar.'}</p></div><div class="row" style="justify-content:space-between"><b>Fortschritt</b><span class="row"><span class="note">${done} / ${path.length} geschafft</span><button class="lk" id="regen">Gesamte Route neu generieren</button></span></div><div class="prog"><i style="width:${path.length?done/path.length*100:0}%"></i></div><div class="tl">${lvlCard(a,0,'start',a,[],r)}${cards}${lvlCard(b,0,'end',prev,[],r)}</div>`}
 
 $("go").onclick=()=>{S.step=+$("stp").value;S.nov=$("nvl").value;if(S.a==null||S.b==null){$("out").innerHTML='<div class="warn">Bitte wähle Hardest und Ziellevel aus.</div>';return}
  if(S.a==S.b){$("out").innerHTML='<div class="warn">Hardest und Ziel sind identisch.</div>';return}
- S.route=gen(L[S.a],L[S.b],S.wish,S.ex);if(S.route.path)S.route.path=S.route.path.map(l=>l.id);S.route.w=S.route.w;S.route.at=Date.now();if(S.route.path)histAdd(S.route.path);save();render();$("out").scrollIntoView({behavior:"smooth"})};
+ S.route=gen(L[S.a],L[S.b],S.wish,S.ex,roadMeasuredSkills());if(S.route.path)S.route.path=S.route.path.map(l=>l.id);S.route.w=S.route.w;S.route.at=Date.now();if(S.route.path)histAdd(S.route.path);save();render();$("out").scrollIntoView({behavior:"smooth"})};
 $("out").addEventListener("change",e=>{const c=e.target.dataset.c;if(c!=null){const l=L[c];e.target.checked=isDone(l);if(!isDone(l))askDone(l)}});
 $("out").addEventListener("click",e=>{const d=e.target.closest("[data-d]");if(d)detail(L[d.dataset.d])});
 function detail(l){const q=encodeURIComponent(l.n+" Geometry Dash");$("dlg").innerHTML=`<div style="aspect-ratio:260/150;max-height:240px;overflow:hidden;position:relative">${cover(l,2)}${thumb(l)}</div><div style="padding:16px"><h3 style="margin:0 0 6px">${esc(l.n)} ${badge(l)}</h3>
  ${profileHtml(l)}
+ ${l.gid?`<button class="lk" data-watch-level="${l.id}" aria-pressed="${watchlistHas(l)}">${watchlistHas(l)?"★ Von Wunschliste entfernen":"☆ Für später merken"}</button>`:""}
  <p class="note">Song: ${esc(l.song||"unbekannt")} · Dauer: ${l.len?Math.floor(l.len/60)+":"+String(l.len%60).padStart(2,"0"):"unbekannt"} · Enjoyment: ${l.e!=null?Number(l.e).toFixed(2):"unbekannt"} · Level-ID: ${l.gid||"unbekannt"} · Demon-Difficulty: ${clsOf(l)||"unbekannt"} · Downloads: ${l.dl!=null?l.dl.toLocaleString("de-DE"):"unbekannt"} · Objekte: ${l.ob?l.ob.toLocaleString("de-DE"):"unbekannt"} · Ersteller: ${esc(l.cr||"unbekannt")}.</p>
  <div class="row"><a class="lk" target="_blank" rel="noopener" href="${esc(l.vid||"https://www.youtube.com/results?search_query="+q)}">${l.vid?"Verifikation ansehen":"Gameplay auf YouTube suchen"}</a><a class="lk" target="_blank" rel="noopener" href="https://gdladder.com/">GDDL öffnen</a><button class="lk" onclick="dlg.close();startTraining(L[${l.id}])">Training starten</button><button class="lk" onclick="dlg.close();askDone(L[${l.id}])">Als geschafft eintragen</button><button class="lk" onclick="dlg.close()">Schließen</button></div></div>`;$("dlg").showModal()}
+$("dlg").addEventListener("click",e=>{const button=e.target.closest("[data-watch-level]");if(!button)return;const l=L[Number(button.dataset.watchLevel)];if(!l||!toggleWatchlist(l))return;button.setAttribute("aria-pressed",String(watchlistHas(l)));button.textContent=watchlistHas(l)?"★ Von Wunschliste entfernen":"☆ Für später merken";if(!$("home").classList.contains("hid"))renderDashboard();});
 const nav=$("appNav"),navMore=$("navMore"),navButtons=[...nav.querySelectorAll("button[data-t]")];
 function toggleNavMenu(open){
  nav.toggleAttribute("data-open",open);navMore.setAttribute("aria-expanded",String(open));
@@ -998,7 +1030,7 @@ async function importP(txt,mode){let o;try{o=JSON.parse(txt)}catch(e){return"Kei
  const heldHardest=mode==="replace"?q.hard:P.hard;
  if(mode=="replace"){const id=P.id,nm=String(q.name||P.name).slice(0,40);Object.keys(P).forEach(k=>delete P[k]);Object.assign(P,mkP(id,nm),{done,xpLog:xl,skills:sk,skillAwards,ach:ac,hist:hi,paid:Object.fromEntries(Object.keys(done).map(k=>[k,1])),hardUps:+q.hardUps||0,roads:+q.roads||0,train:tr,set:Object.assign({weak:true,qOff:0},set),routes:rts,quests:qq});applyRoad(o.road)}
  else{P.skillAwards=P.skillAwards||{};for(const[k,v]of Object.entries(skillAwards)){P.skillAwards[k]={...v,...P.skillAwards[k]}}const seen=new Set(P.xpLog.map(x=>x.t+x.why));for(const[k,v]of Object.entries(done))if(!findDone(byKey(k)||{n:v.n,gid:null})&&!P.done[k]){P.done[k]=v;P.paid[k]=1}
-  xl.forEach(x=>{if(!seen.has(x.t+x.why))P.xpLog.push(x)});for(const k in sk)if(P.skills[k]==null)P.skills[k]=sk[k];for(const k in ac)if(!P.ach[k])P.ach[k]=ac[k];for(const k in hi)P.hist[k]=Math.max(P.hist[k]||0,hi[k]);P.hardUps=Math.max(P.hardUps,+q.hardUps||0);P.roads=Math.max(P.roads,+q.roads||0);for(const k in tr.projects)if(!P.train.projects[k])P.train.projects[k]=tr.projects[k];Object.assign(P.train.paid,tr.paid);P.routes=[...P.routes,...rts].slice(-50);{const Q=qInit();Object.keys(qq.stats).forEach(k=>{if(typeof qq.stats[k]=="number")Q.stats[k]=Math.max(Q.stats[k]||0,qq.stats[k])});Q.hist=[...Q.hist,...qq.hist].slice(-200);Q.chainDone=[...new Set([...Q.chainDone,...qq.chainDone])]}Object.keys(set).forEach(k=>{if(P.set[k]==null)P.set[k]=set[k]})}
+  xl.forEach(x=>{if(!seen.has(x.t+x.why))P.xpLog.push(x)});for(const k in sk)if(P.skills[k]==null)P.skills[k]=sk[k];for(const k in ac)if(!P.ach[k])P.ach[k]=ac[k];for(const k in hi)P.hist[k]=Math.max(P.hist[k]||0,hi[k]);P.hardUps=Math.max(P.hardUps,+q.hardUps||0);P.roads=Math.max(P.roads,+q.roads||0);for(const k in tr.projects)if(!P.train.projects[k])P.train.projects[k]=tr.projects[k];Object.assign(P.train.paid,tr.paid);P.routes=[...P.routes,...rts].slice(-50);{const Q=qInit();Object.keys(qq.stats).forEach(k=>{if(typeof qq.stats[k]=="number")Q.stats[k]=Math.max(Q.stats[k]||0,qq.stats[k])});Q.hist=[...Q.hist,...qq.hist].slice(-200);Q.chainDone=[...new Set([...Q.chainDone,...qq.chainDone])]}P.set.watchlist=cleanWatchlist([...cleanWatchlist(P.set.watchlist),...cleanWatchlist(set.watchlist)]);Object.keys(set).forEach(k=>{if(P.set[k]==null)P.set[k]=set[k]})}
  if(records)P.connectRecords=records;
  P.hard=P.set.hardLock&&Object.hasOwn(P.done,heldHardest)?heldHardest:Object.entries(P.done).sort((x,y)=>y[1].d-x[1].d).map(x=>x[0])[0]||null;gdrtSyncProgress();persist();return null}
 function renderSet(){const ps=Object.values(DB.profiles);
@@ -1373,6 +1405,32 @@ function dashboardChart({name,points}){
  ${points.map((p,i)=>`<button class="home-dot" type="button" style="left:${position(i)}%;top:${100-p.value}%" data-home-day="${esc(p.key)}" data-home-value="${p.value}" aria-pressed="${p.key===selected.key}" title="${esc(p.key)} · ${perfFormat(p.value)}" aria-label="${esc(p.key)}: ${perfFormat(p.value)}"></button>`).join("")}</div></div>
  <div class="home-chart-footer"><span>${points.length} ${points.length===1?"Trainingstag":"Trainingstage"}</span><output id="dashboardPoint" aria-live="polite">${esc(selected.key)} · <b>${perfFormat(selected.value)}</b></output></div>`;
 }
+function watchlistHas(l){return cleanWatchlist(P.set.watchlist).includes(lk(l));}
+function toggleWatchlist(l){
+ if(!l?.gid)return false;
+ const old=P.set.watchlist,keys=cleanWatchlist(old),key=lk(l);
+ if(keys.includes(key))P.set.watchlist=keys.filter(k=>k!==key);
+ else{if(keys.length>=200){toast("Wunschliste voll (200 Level).");return false}P.set.watchlist=[...keys,key]}
+ if(!persist()){P.set.watchlist=old;return false}
+ return true;
+}
+function roadMeasuredSkills(){
+ try{const module=gdrtAttemptModule;return module?Object.fromEntries(module.performance.skillPerformance(module.attemptsFor(DB,P.id)).filter(s=>s.rate!=null).map(s=>[s.label,s.rate])):{}}catch{return {}}
+}
+function dashboardDiscovery(){
+ const hardest=(P.hard&&byKey(P.hard))||L[S.a]||null,target=L[S.b];
+ const measured=roadMeasuredSkills(),progress=gdrtProgress();
+ const focus=(target?gdrtTargets(target):Object.keys(measured)).sort((a,b)=>
+  (gdrtWeakness(b,progress)*(measured[b]==null?1:2-measured[b]))-(gdrtWeakness(a,progress)*(measured[a]==null?1:2-measured[a]))).slice(0,3);
+ const marked=cleanWatchlist(P.set.watchlist),markedSet=new Set(marked);
+ const excluded=new Set([...(S.ex||[]),...(S.route?.path||[]),...Object.keys(TR().projects).map(k=>byKey(k)?.id)]);
+ const candidates=L.filter(l=>l.gid&&(l.v||l.r)&&!excluded.has(l.id)&&!isDone(l)&&!markedSet.has(lk(l))&&l!==target&&(!hardest?clsOf(l)==="easy":l.d>=hardest.d-.25&&l.d<=hardest.d+3.5)).map(l=>({id:l.id,d:l.d,e:l.e,skills:gdrtTargets(l)}));
+ const recs=discoveryRank(candidates,{base:hardest?.d??null,target:target?.d??null,focus});
+ const entry=(l,reason,remove=false)=>`<div class="row" style="align-items:center;margin:10px 0;gap:8px"><div style="min-width:0;flex:1"><b>${esc(l.n)}</b> ${badge(l)}<p class="note" style="margin:3px 0">${esc(reason)}</p></div><button class="lk" data-discover-detail="${l.id}">Details</button><button class="lk" data-discover-watch="${l.id}">${remove?"Entfernen":"Merken"}</button></div>`;
+ const available=marked.map(k=>byKey(k)).filter(Boolean);
+ return `<article class="home-panel" style="grid-column:1/-1">${homeTitle("target","Level-Empfehlungen")}<p class="home-muted">${hardest?"Ausgehend von "+esc(hardest.n)+".":"Noch kein Hardest: Einstieg mit Easy Demons."} ${focus.length?"Trainingsfokus: "+focus.map(esc).join(", ")+".":""} Vorschläge nutzen Katalogdaten; fehlende Skilldaten werden nicht erfunden.</p>${recs.map(r=>entry(L[r.id],(r.matched.length?"Passende Skills: "+r.matched.join(", "):"Passende Schwierigkeit")+(Number.isFinite(r.e)?" · Enjoyment "+r.e.toFixed(1):""))).join("")||'<p class="note">Keine passenden neuen Level im aktuellen Bereich.</p>'}</article>
+ <article class="home-panel" style="grid-column:1/-1">${homeTitle("target","Deine Wunschliste")}<p class="home-muted">Profilbezogen und unabhängig von deiner Road · ${marked.length}/200 Level</p>${available.map(l=>entry(l,isDone(l)?"Bereits geschafft":"Für später gespeichert",true)).join("")||'<p class="note">Merke Level in den Details oder direkt in den Empfehlungen.</p>'}${marked.length>available.length?'<p class="note">Einige gespeicherte IDs sind im aktuellen Katalog nicht verfügbar.</p>':""}</article>`;
+}
 function renderDashboard(){
  $("dashboardProfile").textContent=P.name;
  const skillXP=Object.values(gdrtProgress()).reduce((sum,skill)=>sum+skill.xp,0);
@@ -1392,11 +1450,13 @@ function renderDashboard(){
   :`<p class="home-muted">${target?"Dein Ziellevel ist abgeschlossen.":"Erstelle eine Road, damit dein nächster Schritt hier erscheint."}</p>`;
  $("dashboardBody").innerHTML=`<article class="home-panel home-chart">${dashboardChart(dashboardTrend(project))}</article>
  <article class="home-panel home-training">${homeTitle("target","Aktuelles Training")}${training}${homeAction("train",project?"Training öffnen":"Level auswählen")}</article>
- <article class="home-panel home-road">${homeTitle("road","Nächster Road-Meilenstein")}${road}${homeAction("road",next?"Road öffnen":"Zur Road")}</article>`;
+ <article class="home-panel home-road">${homeTitle("road","Nächster Road-Meilenstein")}${road}${homeAction("road",next?"Road öffnen":"Zur Road")}</article>${dashboardDiscovery()}`;
 }
 $("home").addEventListener("click",event=>{
- const action=event.target.closest("[data-home-open],[data-home-day]");
+ const action=event.target.closest("[data-home-open],[data-home-day],[data-discover-detail],[data-discover-watch]");
  if(!action)return;
+ if(action.dataset.discoverDetail){const l=L[+action.dataset.discoverDetail];if(l)detail(l);return;}
+ if(action.dataset.discoverWatch){const l=L[+action.dataset.discoverWatch];if(l&&toggleWatchlist(l))renderDashboard();return;}
  if(action.dataset.homeOpen){
   if(action.dataset.homeOpen==="train"&&!PR()){
    const project=activeTrain().slice().sort((a,b)=>lastAct(b)-lastAct(a))[0];
@@ -1681,8 +1741,8 @@ $("setP").addEventListener("click",e=>{if(e.target.id!="gdGo")return;let n=0,xp=
 drawSel();
 
 
-function roadOut(){const k=i=>i!=null&&L[i]?lk(L[i]):null;return{a:k(S.a),b:k(S.b),wish:S.wish.map(k).filter(Boolean),ex:S.ex.map(k).filter(Boolean),step:S.step,nov:S.nov,route:S.route&&S.route.path?{path:S.route.path.map(k).filter(Boolean),rej:(S.route.rej||[]).map(k).filter(Boolean),fin:S.route.fin?1:0,at:S.route.at||0}:null}}
-function sanSet(s){return s&&typeof s=="object"?{weak:s.weak!==false,autoLevelClear:s.autoLevelClear!==false,hardLock:s.hardLock===true,achOpen:!!s.achOpen,qOff:[-1,0,1].includes(+s.qOff)?+s.qOff:0,qSkill:s.qSkill!==false,fx:s.fx!==false,sound:!!s.sound,qHc:["easy","medium","hard","insane","extreme"].includes(s.qHc)?s.qHc:null,qBase:typeof s.qBase=="string"&&s.qBase?s.qBase.slice(0,60):null}:{}}
+function roadOut(){const k=i=>i!=null&&L[i]?lk(L[i]):null;return{a:k(S.a),b:k(S.b),wish:S.wish.map(k).filter(Boolean),ex:S.ex.map(k).filter(Boolean),step:S.step,nov:S.nov,roadStyle:normalizedRoadStyle(S.roadStyle),route:S.route&&S.route.path?{path:S.route.path.map(k).filter(Boolean),rej:(S.route.rej||[]).map(k).filter(Boolean),fin:S.route.fin?1:0,at:S.route.at||0,style:normalizedRoadStyle(S.route.style)}:null}}
+function sanSet(s){return s&&typeof s=="object"?{watchlist:cleanWatchlist(s.watchlist),weak:s.weak!==false,autoLevelClear:s.autoLevelClear!==false,hardLock:s.hardLock===true,achOpen:!!s.achOpen,qOff:[-1,0,1].includes(+s.qOff)?+s.qOff:0,qSkill:s.qSkill!==false,fx:s.fx!==false,sound:!!s.sound,qHc:["easy","medium","hard","insane","extreme"].includes(s.qHc)?s.qHc:null,qBase:typeof s.qBase=="string"&&s.qBase?s.qBase.slice(0,60):null}:{}}
 function sanQuests(x){const o={ver:0,daily:{key:null,list:[]},weekly:{key:null,list:[]},special:{key:null,list:[]},chain:null,hist:[],used:[],tmpl:[],chainDone:[],chainWeek:null,sx:{pts:{}},skW:{wk:null,g:{}},skLog:[],stats:{daily:0,weekly:0,special:0,chain:0,challenge:0,skill:0,cond:0,nopractice:0,weeklyDemon:0,total:0,streak:0,best:0,lastDay:null,types:{}}};if(!x||typeof x!="object")return o;
  const n=(v,a,b,d)=>{v=parseFloat(v);return isNaN(v)?d:clp(v,a,b)},t=(v,m)=>String(v==null?"":v).slice(0,m),SK=["open","done","locked","expired"],has=(ob,k)=>Object.prototype.hasOwnProperty.call(ob,k);
  const sg=g=>{g=g&&typeof g=="object"?g:{};const ty=typeof g.t=="string"&&has(GT,g.t)?g.t:"beat",r={t:ty};
@@ -1707,8 +1767,8 @@ function sanQuests(x){const o={ver:0,daily:{key:null,list:[]},weekly:{key:null,l
 function sanRoutes(r){return(Array.isArray(r)?r:[]).slice(-50).map(x=>({at:+x.at||0,a:x.a?String(x.a).slice(0,60):null,b:x.b?String(x.b).slice(0,60):null,keys:(Array.isArray(x.keys)?x.keys:[]).slice(0,30).map(k=>String(k).slice(0,60))}))}
 function applyRoad(r){if(!r||typeof r!="object")return;const id=k=>{const l=k&&byKey(String(k));return l?l.id:null};
  S.a=id(r.a);S.b=id(r.b);S.wish=(r.wish||[]).map(id).filter(x=>x!=null);S.ex=(r.ex||[]).map(id).filter(x=>x!=null);
- if([1,1.4,2,3,4.5].includes(+r.step))S.step=+r.step;if(["0","1","2"].includes(String(r.nov)))S.nov=String(r.nov);
- S.route=null;if(r.route&&Array.isArray(r.route.path)&&S.a!=null&&S.b!=null){const path=r.route.path.map(id).filter(x=>x!=null),b=L[S.b];S.route={path,rej:(r.route.rej||[]).map(id).filter(x=>x!=null),fin:r.route.fin?1:0,at:+r.route.at||0,notes:[],w:b.s.map((v,k)=>(v/5)**2*PW(k))}}
+ S.roadStyle=normalizedRoadStyle(r.roadStyle);if([1,1.4,2,3,4.5].includes(+r.step))S.step=+r.step;if(["0","1","2"].includes(String(r.nov)))S.nov=String(r.nov);
+ S.route=null;if(r.route&&Array.isArray(r.route.path)&&S.a!=null&&S.b!=null){const path=r.route.path.map(id).filter(x=>x!=null),b=L[S.b];S.route={path,rej:(r.route.rej||[]).map(id).filter(x=>x!=null),fin:r.route.fin?1:0,at:+r.route.at||0,style:normalizedRoadStyle(r.route.style),notes:[],w:b.s.map((v,k)=>(v/5)**2*PW(k))}}
  save();drawSel();render()}
 $("out").addEventListener("click",e=>{if(e.target.id=="regen")$("go").onclick()});
 

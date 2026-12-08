@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test connect-preview.test.mjs connect-training.test.mjs connect-receipts.test.mjs training-evidence.test.mjs training-performance.test.mjs training-sections.test.mjs
+      - run: node --test connect-preview.test.mjs connect-training.test.mjs connect-receipts.test.mjs training-evidence.test.mjs training-performance.test.mjs training-sections.test.mjs training-discovery.test.mjs
   browser:
     runs-on: ubuntu-latest
     steps:
