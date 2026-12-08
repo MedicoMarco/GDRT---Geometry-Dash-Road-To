@@ -252,6 +252,7 @@ test('preview and adopt level-specific learning goals on mobile, then reload the
   await page.getByRole('button',{name:'Marker hinzufügen'}).click();
   assert.ok((await saved()).train.projects.g10109.tasks.some(g=>g.id===untouched.id));
 
+  await page.getByText('Abschnittsanalyse / Lernplan',{exact:true}).click();
   const preview=page.locator('#learningPlanPreview');
   await preview.locator('summary').click();
   await preview.getByText(/Abschnitt 1 lernen/).waitFor();
