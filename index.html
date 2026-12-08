@@ -2032,6 +2032,12 @@ function canRegisterConnectLevel(levelId){
 }
 window.gdrtConnect={
  profile:()=>P.id,
+ trainingContext(client){
+  if(client!==connectFrame.contentWindow)return [];
+  const ids=Object.entries(TR().projects).filter(([key,p])=>/^g[0-9]+$/.test(key)&&p&&!p.paused&&!p.arch&&!p.cpDone).map(([key])=>Number(key.slice(1))).filter(id=>Number.isSafeInteger(id)&&id>22&&id<=2147483647);
+  const active=Number(String(PR()?.key||TR().cur||"").replace(/^g/,""));
+  return [...new Set([...(ids.includes(active)?[active]:[]),...ids])].slice(0,100);
+ },
  setEnabled:(client,enabled)=>client===connectFrame.contentWindow?connectMode(enabled):Promise.resolve("unavailable"),
  live(client,status,snapshot,booking,last){
   if(client!==connectFrame.contentWindow)return;
