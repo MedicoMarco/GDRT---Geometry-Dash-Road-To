@@ -1,7 +1,7 @@
 # GDRT website companion: optional Windows-only hotkey sender.
 # Reads the existing Connect localhost snapshot. No game or mod modification.
 # Run locally from the folder containing gdrt-completion-hotkey.json.
-param([string]$ConfigPath = (Join-Path $PSScriptRoot 'gdrt-completion-hotkey.json'))
+param([string]$ConfigPath = (Join-Path $PSScriptRoot 'gdrt-completion-hotkey.json'), [switch]$EnableTestButton)
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Windows is required.' }
 Add-Type -AssemblyName System.Net.Http
@@ -50,11 +50,75 @@ function Convert-ClipKeys([string]$Shortcut) {
  else{return}
  $keys.ToArray()
 }
+function Get-ConfiguredClipKeys {
+ if(Test-Path -LiteralPath $ConfigPath){
+  try{
+   $cfg=Get-Content -LiteralPath $ConfigPath -Raw|ConvertFrom-Json
+   if($cfg.enabled -is [bool] -and $cfg.enabled){Convert-ClipKeys $cfg.hotkey}
+  }catch{}
+ }
+}
+function Send-CompletionShortcut([int[]]$Keys) {
+ if(!$Keys.Count){return 'disabled'}
+ $pidFg=[GdrtClipInput]::ForegroundProcess()
+ $proc=Get-Process -Id $pidFg -ErrorAction SilentlyContinue
+ if(!$proc -or $proc.ProcessName -ine 'GeometryDash'){return 'focus'}
+ if([GdrtClipInput]::Send($Keys)){return 'sent'}
+ return 'input-failed'
+}
+function Show-CompletionTestButton {
+ # Explicit local-only diagnostic mode: never read/write run history or emit a completion event.
+ Add-Type -AssemblyName System.Windows.Forms
+ Add-Type -AssemblyName System.Drawing
+ $form=New-Object System.Windows.Forms.Form
+ $form.Text='GDRT - Private Hotkey Test'
+ $form.ClientSize=New-Object System.Drawing.Size(440,160)
+ $form.StartPosition='CenterScreen'
+ $button=New-Object System.Windows.Forms.Button
+ $button.Text='Simulate level completion (test only)'
+ $button.Location=New-Object System.Drawing.Point(20,20)
+ $button.Size=New-Object System.Drawing.Size(400,42)
+ $status=New-Object System.Windows.Forms.Label
+ $status.Location=New-Object System.Drawing.Point(20,75)
+ $status.Size=New-Object System.Drawing.Size(400,65)
+ $status.Text='No real completion is recorded. Enable the configured hotkey first.'
+ $form.Controls.Add($button)
+ $form.Controls.Add($status)
+ $timer=New-Object System.Windows.Forms.Timer
+ $timer.Interval=100
+ $state=@{deadline=[DateTime]::MinValue;armed=$false}
+ $button.Add_Click({
+  if($state.armed){return}
+  if(!@(Get-ConfiguredClipKeys).Count){$status.Text='Hotkey disabled, invalid or config missing.';return}
+  $state.armed=$true
+  $state.deadline=[DateTime]::UtcNow.AddSeconds(5)
+  $button.Enabled=$false
+  $status.Text='Switch to Geometry Dash now (5 seconds).'
+  $timer.Start()
+ })
+ $timer.Add_Tick({
+  $remaining=($state.deadline-[DateTime]::UtcNow).TotalSeconds
+  if($remaining -gt 0){$status.Text=('Switch to Geometry Dash: '+[Math]::Ceiling($remaining)+' s');return}
+  $timer.Stop()
+  $state.armed=$false
+  try{
+   switch(Send-CompletionShortcut -Keys @(Get-ConfiguredClipKeys)){
+    'sent' {$status.Text='Test shortcut sent. Check Medal. No run recorded.'}
+    'focus' {$status.Text='Test canceled: Geometry Dash was not in the foreground.'}
+    'disabled' {$status.Text='Test canceled: hotkey disabled or invalid.'}
+    default {$status.Text='Test failed: input blocked or keys already held.'}
+   }
+  }catch{$status.Text='Test failed: '+$_.Exception.Message}
+  finally{$button.Enabled=$true}
+ })
+ try{[void]$form.ShowDialog()}finally{$timer.Stop();$timer.Dispose();$form.Dispose()}
+}
 $mutex=[System.Threading.Mutex]::new($false,'Local\GDRT-Website-Completion-Hotkey')
 $locked=$false;$http=$null
 try{
  $locked=$mutex.WaitOne(0)
  if(!$locked){throw 'A GDRT clip helper is already running.'}
+ if($EnableTestButton){Show-CompletionTestButton;return}
  $handler=New-Object System.Net.Http.HttpClientHandler
  $handler.UseProxy=$false;$handler.AllowAutoRedirect=$false;$handler.UseCookies=$false
  $http=[System.Net.Http.HttpClient]::new($handler)
@@ -81,10 +145,7 @@ try{
     $snap=$raw|ConvertFrom-Json
    }finally{if($res){$res.Dispose()};$req.Dispose()}
    if($snap.version -ne 3 -or $snap.historySaved -isnot [bool] -or !$snap.historySaved){Start-Sleep -Seconds 1;continue}
-   $cfg=$null;$keys=@()
-   if(Test-Path -LiteralPath $ConfigPath){
-    try{$cfg=Get-Content -LiteralPath $ConfigPath -Raw|ConvertFrom-Json;if($cfg.enabled -is [bool] -and $cfg.enabled){$keys=@(Convert-ClipKeys $cfg.hotkey)}}catch{}
-   }
+   $keys=@(Get-ConfiguredClipKeys)
    $now=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
    foreach($r in @($snap.runs)){
     if($r.uid -cnotmatch '^[a-f0-9]{32}$' -or !$seen.Add([string]$r.uid)){continue}
@@ -92,10 +153,7 @@ try{
     if(!$initialized -or !$keys.Count -or $r.timestamp -lt $started -or $r.timestamp -lt ($now-12) -or $r.timestamp -gt ($now+2)){continue}
     if($r.levelId -le 22 -or $r.from -ne 0 -or $r.to -ne 100 -or $r.end -cne 'complete' -or $r.integrity -cne 'clear' -or $r.eligible -isnot [bool] -or !$r.eligible -or $r.practice -isnot [bool] -or $r.practice -or $r.startPos -isnot [bool] -or $r.startPos){continue}
     # Only send to the intended game when it is foreground; never other apps.
-    $pidFg=[GdrtClipInput]::ForegroundProcess()
-    $proc=Get-Process -Id $pidFg -ErrorAction SilentlyContinue
-    if(!$proc -or $proc.ProcessName -ine 'GeometryDash'){continue}
-    if([GdrtClipInput]::Send([int[]]$keys)){Write-Host ('Clip shortcut sent for level #'+$r.levelId)}
+    if((Send-CompletionShortcut -Keys $keys) -eq 'sent'){Write-Host ('Clip shortcut sent for level #'+$r.levelId)}
    }
    $initialized=$true
   }catch{Start-Sleep -Seconds 1}
