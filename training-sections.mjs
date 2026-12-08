@@ -9,7 +9,7 @@ export function decodeSections(value){
  }
  if(Math.abs(end-100)>1e-5)return null;
  const load=Array.isArray(value.load)&&value.load.length===100&&value.load.every(x=>Number.isFinite(x)&&x>=0.5&&x<=5)?value.load.slice():null;
- return {objects:value.objects,complex:false,parts,...(load?{load}:{})};
+ const startPositions=Array.isArray(value.startPositions)&&value.startPositions.length<=200&&value.startPositions.every((x,i,a)=>Number.isFinite(x)&&x>0&&x<100&&(!i||x>a[i-1]))?value.startPositions.slice():[];return {objects:value.objects,complex:false,parts,...(load?{load}:{}),...(startPositions.length?{startPositions}:{})};
 }
 export function partLabel(p){
  return (p.mini?'Mini ':'')+modeNames[p.mode]+(p.dual?' · Dual':'')+(p.gravity?' · Upside-down':'')+' · '+['1×','0,5×','2×','3×','4×'][p.speed];
