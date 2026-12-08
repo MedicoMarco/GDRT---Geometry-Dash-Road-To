@@ -1477,6 +1477,7 @@ function sessionTime(ms){
  return (seconds>=60?Math.floor(seconds/60)+" min ":"")+seconds%60+" s";
 }
 function sessionReportHtml(sessions,newest,previous,priorDay,mode){
+ const baseline=gdrtAttemptModule?.performance?.sessionBaseline(sessions,mode);
  const timeLabel=t=>new Date(t*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
  const signed=(n,format=String)=>(n>0?"+":n<0?"−":"")+format(Math.abs(n));
  const compare=other=>{
@@ -1502,6 +1503,7 @@ function sessionReportHtml(sessions,newest,previous,priorDay,mode){
  <p class="note">Berücksichtigt von Connect gespeicherte Tode und Abschlüsse. Aktive Spielzeit ist ab Connect 0.1.9 verfügbar. Bestmarken beziehen sich auf die gespeicherten Beobachtungen.</p>
  ${previous?compare(previous):"<p>Noch keine frühere Session im gewählten Zeitraum.</p>"}
  ${priorDay&&priorDay!==previous?compare(priorDay):""}
+ ${baseline?`<p><b>Vergleich mit den letzten ${baseline.priorSessions} Sessions</b><br>${mode==="normal"?"Durchschnittlicher Fortschritt ab 0 %":"Durchschnittliche Run-Länge"}: ${perfFormat(baseline.current)} gegenüber ${perfFormat(baseline.average)} · ${signed(baseline.delta,perfFormat)}-Punkte<br><span class="note">${baseline.currentAttempts} aktuelle / ${baseline.priorAttempts} frühere vergleichbare Attempts. Unterschiedliche Startpos-Positionen können den Vergleich beeinflussen.</span></p>`:mode!=="practice"?'<p class="note">Für einen stabileren Sessionvergleich werden mindestens fünf aktuelle Attempts und zehn frühere Attempts aus mindestens zwei Sessions benötigt.</p>':""}
  ${sessions.slice(-6).reverse().map(report).join("")}</div>`;
 }
 function renderPerformance(){
@@ -1536,8 +1538,9 @@ function renderPerformance(){
  <label>Level <select class="inp" id="perfLevel">${ids.map(id=>`<option value="${id}" ${level===id?"selected":""}>${esc(levelName(id))}</option>`).join("")}</select></label>
  <label>Zeitraum <select class="inp" id="perfDays">${[[7,"7 Tage"],[30,"30 Tage"],[0,"Gesamt"]].map(([n,label])=>`<option value="${n}" ${perfFilters.days===n?"selected":""}>${label}</option>`).join("")}</select></label>
  <label>Modus <select class="inp" id="perfMode">${[["normal","Normal"],["startpos","Startpos"],["practice","Practice"]].map(([mode,label])=>`<option value="${mode}" ${perfFilters.mode===mode?"selected":""}>${label}</option>`).join("")}</select></label></div>
- <p class="note">${rows.length} beobachtete Versuche · ${sessions.length} Sessions. Connect-Historie kann Lücken haben. Eine Session endet nach mehr als 30 Minuten Pause oder beim Tageswechsel.</p></div>
+ <p class="note">${rows.length} beobachtete Versuche · ${sessions.length} Sessions. Sessions am Beginn des Zeitraums werden vollständig angezeigt; Heatmap und Attempt-Zähler sind zeitlich gefiltert. Connect-Historie kann Lücken haben. Eine Session endet nach mehr als 30 Minuten Pause oder beim Tageswechsel.</p></div>
  ${manual}${sessionReportHtml(sessions,newest,previous,priorDay,perfFilters.mode)}
+ ${perfFilters.mode==="practice"?'<div class="box"><h3>Death Heatmap</h3><p class="note">Practice mit Checkpoint-Sprüngen ist keine zusammenhängende Fehlerstatistik.</p></div>':gdrtAttemptModule.heatmapHtml(DB,P.id,level,perfFilters.mode,{since,performance:true})}
  <div class="box"><h3>${uiIcon("cup")} Persönliche Rekorde</h3><div class="row"><b>Normal</b>${record?.normal?.progress?`<span>Ab Start ${perfFormat(record.normal.progress.to)}</span>`:""}${stats(record?.normal)}</div><div class="row"><b>Startpos</b>${stats(record?.startpos)}</div>${record?.firstClear?`<p>Erster bestätigter Abschluss · ${perfDate(record.firstClear)}</p>`:""}</div>
  <div class="box"><h3>${uiIcon("spark")} Persönliche Skillanalyse</h3><p class="note">Normal-Mode-Daten aus allen Levels im gewählten Zeitraum. Die Quote gewichtet jedes Level gleich. Eine Einordnung braucht mindestens fünf beobachtete Passagen je Modus auf je zwei Levels.</p>${skills.map(s=>`<div class="row"><b>${esc(s.label)}</b><span>${s.rate==null?"Zu wenig Vergleichsdaten":perfFormat(s.rate*100)+" der Passagen geschafft"} · ${s.seen} beobachtet</span></div>`).join("")||"<p>Noch keine Gamemode-Daten von Connect.</p>"}</div>`;
 }

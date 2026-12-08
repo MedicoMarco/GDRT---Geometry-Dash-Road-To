@@ -38,3 +38,7 @@ Scope: website (not the native GDRT interface). GDRT Connect is an upstream data
 ## Current known blockers
 
 The website stores bounded verified Connect attempts separately from successful training runs. Connect v0.1.8 added position-resolved mode samples. Connect v0.1.9 adds measured active time for eligible attempts. Older records lack these fields and full attempt coverage. Exact portal locations and musical drop events still need suitable source data.
+
+## Performance Center follow-up
+
+The Performance Center now reuses the filtered death heatmap for normal and Startpos modes and compares mean observed progress/run length against up to five previous sessions. The comparison pools attempts and requires at least five current and ten earlier comparable attempts from at least two sessions. Practice is excluded; Startpos positions may differ. All-time records are unaffected. Sessions intersecting the date filter are shown in full, while the heatmap and attempt count are scoped to the selected date range.

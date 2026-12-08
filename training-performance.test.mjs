@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {decodeSnapshot} from './connect-preview.mjs';
 import {attachSessionGoals,attemptsFor,mergeLedgers,prepareBookings,readLedger} from './connect-receipts.mjs';
-import {coachGoal,decodeModeTrace,extraPracticeGoal,modeLabel,observedTransitions,sessionStats,skillPerformance,trainingReadiness,updateRecords} from './training-performance.mjs';
+import {coachGoal,decodeModeTrace,extraPracticeGoal,modeLabel,observedTransitions,sessionBaseline,sessionStats,skillPerformance,trainingReadiness,updateRecords} from './training-performance.mjs';
 
 const start=1796500000;
 const sample=(overrides={})=>({
@@ -114,4 +114,22 @@ test('additional practice is optional and stops when the area already has a goal
   assert.equal(extraPracticeGoal({...pr,runs:[{a:19,b:35}]},[focus]),null);
   assert.equal(extraPracticeGoal({...pr,tasks:[{m:'learn',a:23,b:31,s:'open'}]},[focus]),null);
   assert.equal(extraPracticeGoal({...pr,tasks:[{m:'learn',a:62,b:77,s:'open',optional:true}]},[focus]),null);
+});
+
+test('rolling session baseline compares pooled comparable attempts and excludes sparse or practice data',()=>{
+  const rows=[];
+  const add=(offset,n,to,extra={})=>{
+    for(let i=0;i<n;i++)rows.push(sample({timestamp:start+offset+i,to,...extra}));
+  };
+  add(0,5,20);add(2000,15,60);add(4000,5,70);
+  const sessions=sessionStats(rows,()=>'today');
+  assert.deepEqual(sessionBaseline(sessions,'normal'),{
+    current:70,average:50,delta:20,currentAttempts:5,priorAttempts:20,priorSessions:2
+  });
+  assert.equal(sessionBaseline(sessions.slice(1),'normal'),null);
+  assert.equal(sessionBaseline(sessions,'practice'),null);
+  assert.equal(sessionBaseline([...sessions.slice(0,-1),{...sessions.at(-1),progressCount:4,progressTotal:280}],'normal'),null);
+  const startpos=sessionStats(rows.map(r=>({...r,from:10,startPos:true})),()=>'today');
+  assert.equal(sessionBaseline(startpos,'normal'),null);
+  assert.equal(sessionBaseline(startpos,'startpos').delta,20);
 });

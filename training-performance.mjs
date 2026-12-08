@@ -77,17 +77,19 @@ export function sessionStats(attempts,dayOf){
     const day=dayOf(r.timestamp),previous=sessions.at(-1);
     if(!previous||r.timestamp-previous.last>1800||day!==previous.day)
       sessions.push({day,first:r.timestamp,last:r.timestamp,count:0,best:null,longest:0,clears:0,
-        measured:0,activeMs:0,goals:[],bestRun:null,newBest:null,newLongest:null});
+        measured:0,activeMs:0,goals:[],bestRun:null,newBest:null,newLongest:null,spanTotal:0,spanCount:0,progressTotal:0,progressCount:0});
     const s=sessions.at(-1);
     s.last=r.timestamp;s.count++;
     if(validActiveMs(r.activeMs)){s.activeMs+=r.activeMs;s.measured++}
     if(r.goals?.length)s.goals.push(...r.goals);
     if(!r.startPos&&!r.practice&&r.from===0){
       s.best=Math.max(s.best??0,r.to);
+      s.progressTotal+=r.to;s.progressCount++;
       if(r.to>bestStart){bestStart=r.to;s.newBest=r.to}
     }
     if(!r.practice){
       const span=r.to-r.from;
+      s.spanTotal+=span;s.spanCount++;
       s.longest=Math.max(s.longest,span);
       if(span>bestSpan){bestSpan=span;s.newLongest=span}
       const score=[Number(isFullClear(r)),r.goals?.length||0,span];
@@ -97,6 +99,27 @@ export function sessionStats(attempts,dayOf){
     if(isFullClear(r))s.clears++;
   }
   return sessions;
+}
+
+
+/** Compare the latest session with up to five earlier comparable sessions.
+ * Pool attempts rather than weighting tiny and large sessions equally.
+ * Inputs must already be scoped to one level and one attempt mode.
+ */
+export function sessionBaseline(sessions,mode){
+  if(!['normal','startpos'].includes(mode)||!Array.isArray(sessions)||sessions.length<3)return null;
+  const latest=sessions.at(-1),earlier=sessions.slice(-6,-1);
+  const countKey=mode==='normal'?'progressCount':'spanCount';
+  const totalKey=mode==='normal'?'progressTotal':'spanTotal';
+  const valid=s=>Number.isSafeInteger(s?.[countKey])&&s[countKey]>=0&&
+    Number.isFinite(s[totalKey])&&s[totalKey]>=0&&s[totalKey]<=s[countKey]*100;
+  if(!valid(latest)||latest[countKey]<5)return null;
+  const history=earlier.filter(s=>valid(s)&&s[countKey]>0);
+  const attempts=history.reduce((sum,s)=>sum+s[countKey],0);
+  if(history.length<2||attempts<10)return null;
+  const current=latest[totalKey]/latest[countKey];
+  const average=history.reduce((sum,s)=>sum+s[totalKey],0)/attempts;
+  return {current,average,delta:current-average,currentAttempts:latest[countKey],priorAttempts:attempts,priorSessions:history.length};
 }
 
 // Conditional success only when the entire interval was available in one attempt.
