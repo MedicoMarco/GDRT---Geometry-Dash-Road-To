@@ -225,7 +225,7 @@ export function trainingHotspots(db,profileId,levelId){
   return selected;
 }
 
-export function heatmapHtml(db,profileId,levelId){
+export function heatmapHtml(db,profileId,levelId,mode="both"){
   const attempts=attemptsFor(db,profileId,levelId);
   const scope=Object.keys(readAttempts(db)).length;
   const panel=(mode,label)=>{
@@ -242,5 +242,5 @@ export function heatmapHtml(db,profileId,levelId){
     }).join('');
     return `<div style="margin-top:12px"><div class="row"><b>${label}</b><span class="note">${count} beobachtete Attempts</span></div><div style="display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;margin:6px 0" role="group" aria-label="Heatmap ${label}">${cells}</div><div style="display:flex;justify-content:space-between" class="note"><span>0 %</span><span>25 %</span><span>50 %</span><span>75 %</span><span>100 %</span></div>${reliable.length?`<p class="note" style="margin-bottom:4px">Höchste beobachtete Fehlerquoten (mind. 5 erreichte Attempts):</p>${reliable.map(b=>`<div class="row"><b>${b.from}–${b.to} %</b><span class="note">${b.deaths}/${b.reached} Tode · ${Math.round(b.rate*100)} %</span></div>`).join('')}`:'<p class="note">Noch keine ausreichend belegte Schwachstelle.</p>'}${suggestedHtml}<details><summary class="note">Alle Abschnitte und Stichproben</summary><div style="max-height:240px;overflow:auto">${bins.map(b=>`<div class="row"><span>${b.from}–${b.to} %</span><span class="note">${b.deaths}/${b.reached} Tode · ${b.rate===null?'–':Math.round(b.rate*100)+' %'}${b.reached&&!b.reliable?' · vorläufig':''}</span></div>`).join('')}</div></details></div>`;
   };
-  return `<div class="box" id="deathHeatmap" style="margin-bottom:14px"><h3 style="margin-top:0">Death Heatmap</h3><p class="note">Tode relativ zu erreichten 5-%-Abschnitten. Nur von Connect freigegebene, gespeicherte Versuche; kein vollständiger Attempt-Zähler. Grau = keine Daten, gestrichelt = weniger als 5 Beobachtungen, grün = niedrige und rot = hohe Fehlerquote. Practice mit Checkpoint-Sprüngen wird nicht als durchgehender Run gewertet.</p>${scope>=attemptLimit?'<p class="warn">Attempt-Historie voll. Neue Versuche können fehlen; Trainingsbuchungen bleiben unabhängig.</p>':''}${panel('normal','Normal Mode')}${panel('startpos','Startpos')}</div>`;
+  return `<div class="box" id="deathHeatmap" style="margin-bottom:14px"><h3 style="margin-top:0">Death Heatmap</h3><p class="note">Tode relativ zu erreichten 5-%-Abschnitten. Nur von Connect freigegebene, gespeicherte Versuche; kein vollständiger Attempt-Zähler. Grau = keine Daten, gestrichelt = weniger als 5 Beobachtungen, grün = niedrige und rot = hohe Fehlerquote. Practice mit Checkpoint-Sprüngen wird nicht als durchgehender Run gewertet.</p>${scope>=attemptLimit?'<p class="warn">Attempt-Historie voll. Neue Versuche können fehlen; Trainingsbuchungen bleiben unabhängig.</p>':''}${mode==='startpos'?'':panel('normal','Normal Mode')}${mode==='normal'?'':panel('startpos','Startpos')}</div>`;
 }
