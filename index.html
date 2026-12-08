@@ -1073,55 +1073,44 @@ ACH.push(["tr1","🏋️","First Training","Erste Trainingsaufgabe abgeschlossen
 ["runm","🏃","Run Master","5 erfolgreiche Runs über mindestens 50 %",300,()=>[longOk(),5]],
 ["mop","🎓","Master of Practice","Eine komplette Learning Phase abgeschlossen",400,()=>[projs().filter(p=>p.lpDone).length,1]],
 ["fullc","🛡️","Full Control","Learning Phase und Consistency Builder eines Levels abgeschlossen",800,()=>[projs().filter(p=>p.lpDone&&p.cpDone).length,1]]);
-function gdrtLearningPlan(marks,hard,hotspots,seconds,transitions=[]){
- const split=(a,b,count)=>Array.from({length:count+1},(_,i)=>Math.round(a+(b-a)*i/count));
- const target=Number.isFinite(seconds)&&seconds>0?clp(Math.round(2000/seconds),10,25):20;
- const cuts=[0,100],focus=[];
- const addCut=at=>{if(cuts.every(x=>Math.abs(x-at)>=10))cuts.push(at)};
- const paddedRange=(a,b,min)=>{const span=Math.max(min,b-a),start=clp(Math.round((a+b-span)/2),0,100-span);return [start,start+span]};
- const markers=marks.map(m=>({...m,at:Math.round(m.at)})).filter(m=>m.at>0&&m.at<100).sort((a,b)=>a.at-b.at);
- for(const {at,label} of markers){
-  addCut(at);
-  const drop=/\bdrop\b/i.test(label);
-  const [a,b]=paddedRange(at-(drop?11:7),at+(drop?4:8),15);
-  focus.push({a,b,desc:(drop?"Anlauf zum Drop (manueller Marker)":"Übergang (manueller Marker)")+" · "+label});
+function gdrtLearningPlan(marks,hard,hotspots,seconds,transitions=[],structure=null,difficulty=0){
+ const w=Array(100).fill(1),hint=Array(101).fill(0);
+ const cue=(at,v)=>{at=Math.round(at);if(at>0&&at<100)hint[at]=Math.max(hint[at],v)};
+ for(const m of marks)cue(m.at,4);
+ for(const h of hard){cue(h.a,3);cue(h.b,3);for(let i=Math.max(0,Math.floor(h.a));i<Math.min(100,Math.ceil(h.b));i++)w[i]+=2.8}
+ for(const h of hotspots){cue(h.hotspotFrom,2);cue(h.hotspotTo,2);for(let i=Math.max(0,Math.floor(h.hotspotFrom));i<Math.min(100,Math.ceil(h.hotspotTo));i++)w[i]+=3*Math.min(1,h.deaths/Math.max(1,h.reached))}
+ for(const t of transitions)cue(t.at,3);
+ if(structure?.parts?.length)for(const p of structure.parts){cue(p.from,(p.cue&1?3:0)+(p.cue&2?2:0)+(p.cue&8?1.4:0));for(let i=Math.max(0,Math.floor(p.from));i<Math.min(100,Math.ceil(p.to));i++)w[i]+=p.dual*.6+p.mini*.25+Math.max(0,p.speed-1)*.15}
+ if(structure?.load?.length===100)for(let i=0;i<100;i++)w[i]+=Math.max(0,Math.min(5,structure.load[i])-1);
+ const prefix=[0];for(const x of w)prefix.push(prefix.at(-1)+x);
+ const work=(a,b)=>prefix[b]-prefix[a],total=prefix[100],variation=w.reduce((s,x)=>s+Math.abs(x-total/100),0)/100;
+ const pieces=clp(8+(difficulty>=15?2:difficulty>=8?1:0)+(seconds>160?1:0)+(variation>.7?1:0),8,12),target=total/pieces;
+ const dp=Array.from({length:pieces+1},()=>Array(101).fill(Infinity)),prev=Array.from({length:pieces+1},()=>Array(101).fill(-1));dp[0][0]=0;
+ for(let k=1;k<=pieces;k++)for(let b=6*k;b<=Math.min(100,18*k);b++){
+  if(100-b<(pieces-k)*6||100-b>(pieces-k)*18)continue;
+  for(let a=Math.max(0,b-18);a<=b-6;a++){const cost=dp[k-1][a]+(work(a,b)/target-1)**2+.09*((b-a)/(100/pieces)-1)**2-(b===100?0:.48*hint[b]);if(cost<dp[k][b]){dp[k][b]=cost;prev[k][b]=a}}
  }
- for(const h of hard){
-  const a=clp(Math.floor(h.a),0,100),b=clp(Math.ceil(h.b),0,100);
-  if(!(b>a))continue;
-  addCut(a);addCut(b);
-  const points=split(a,b,Math.ceil((b-a)/15));
-  for(let i=1;i<points.length;i++){
-   const [start,end]=paddedRange(points[i-1],points[i],10);
-   focus.push({a:start,b:end,desc:"Schwere Stelle (manuell)"+(h.note?" · "+h.note:"")});
-  }
+ const points=[100];if(prev[pieces][100]>=0){for(let k=pieces;k>0;k--)points.push(prev[k][points.at(-1)]);points.reverse()}else{points.length=0;for(let i=0;i<=pieces;i++)points.push(Math.round(100*i/pieces))}
+ const goals=points.slice(1).map((b,i)=>({a:points[i],b,st:1,desc:"Abschnitt "+(i+1)+" lernen",load:work(points[i],b)/(b-points[i])}));
+ const sources=[...(structure?["Level-Geometrie (geschätzt)"]:[]),...(marks.length||hard.length?["Manuelle Marker und schwere Stellen"]:[]),...(hotspots.length?["Connect-Fehlversuche"]:[]),...(transitions.length?["Connect-Gamemodes"]:[])];
+ return {points,goals,sources,structure,load:w};
+}
+function gdrtConsistencyPlan(plan,difficulty=0){
+ const points=plan.points,w=plan.load||Array(100).fill(1),prefix=[0];for(const x of w)prefix.push(prefix.at(-1)+x);
+ const total=prefix[100],work=(a,b)=>prefix[b]-prefix[a],budget=total*(difficulty>=15?.19:difficulty>=8?.22:.26),maxSpan=difficulty>=15?28:difficulty>=8?34:42,options=[];
+ const add=(a,b)=>{if(b-a>=12&&b-a<=42&&!options.some(x=>x.a===a&&x.b===b))options.push({a,b,n:2,whole:points.slice(1).filter((end,i)=>points[i]>=a&&end<=b).length})};
+ for(let i=0;i+2<points.length;i++)for(let j=i+2;j<points.length;j++){let a=points[i],b=points[j];if(b-a>maxSpan||work(a,b)>budget)break;add(a,b)}
+ for(let i=1;i<points.length;i++){let a=Math.max(0,points[i-1]-3),b=Math.min(100,points[i]+3);while(b-a<12){if(a>0)a--;else b++}add(a,b)}
+ const selected=[],covered=new Set(),linked=new Set(),interior=points.slice(1,-1);
+ const cross=(c,p)=>c.a<=p-3&&c.b>=p+3;
+ while(covered.size<100||linked.size<interior.length){
+  let best=null,score=0;
+  for(const c of options){let gain=0;for(let i=c.a;i<c.b;i++)if(!covered.has(i))gain++;for(const p of interior)if(!linked.has(p)&&cross(c,p))gain+=8;if(!gain)continue;const value=gain+1.5*c.whole-.4*work(c.a,c.b)/budget;if(value>score){best=c;score=value}}
+  if(!best)break;selected.push(best);for(let i=best.a;i<best.b;i++)covered.add(i);for(const p of interior)if(cross(best,p))linked.add(p);
  }
- for(const {at,label} of transitions){
-  if(cuts.some(c=>c!==0&&c!==100&&Math.abs(c-at)<4))continue;
-  addCut(at);
-  const [a,b]=paddedRange(at-7,at+8,15);
-  focus.push({a,b,desc:"Beobachteter Gamemode-Wechsel · "+label});
- }
- for(const h of hotspots){
-  addCut(h.from);addCut(h.to);
-  const mode=h.mode==="startpos"?"Startpos":"Normal Mode";
-  focus.push({a:h.from,b:h.to,desc:"Schwachstelle "+h.hotspotFrom+"–"+h.hotspotTo+" % · "+h.deaths+"/"+h.reached+" Tode ("+mode+")"});
- }
- const points=cuts.sort((a,b)=>a-b).flatMap((a,i)=>{
-  if(i===cuts.length-1)return [a];
-  const b=cuts[i+1],span=b-a;
-  const count=clp(Math.round(span/target),Math.ceil(span/25),Math.floor(span/10));
-  return split(a,b,count).slice(0,-1);
- });
- const goals=new Map();
- for(const g of focus){const key=g.a+"-"+g.b;if(!goals.has(key))goals.set(key,{...g,st:2})}
- for(let i=1;i<points.length;i++){
-  const a=points[i-1],b=points[i],key=a+"-"+b;
-  if(!goals.has(key))goals.set(key,{a,b,desc:"Abschnitt lernen",st:1});
-  else goals.get(key).st=1;
- }
- return {points,goals:[...goals.values()].sort((a,b)=>a.st-b.st||a.a-b.a||a.b-b.b),
-  sources:[...(markers.length||hard.length?["Manuelle Marker und schwere Stellen"]:[]),...(hotspots.length?["Connect-Fehlversuche"]:[]),...(transitions.length?["Connect-Gamemodes"]:[])]};
+ const valid=arr=>Array.from({length:100},(_,i)=>i).every(i=>arr.some(c=>c.a<=i&&i<c.b))&&interior.every(p=>arr.some(c=>cross(c,p)));
+ for(let i=selected.length-1;i>=0;i--){const next=selected.filter((_,j)=>j!==i);if(valid(next))selected.splice(i,1)}
+ return selected.sort((a,b)=>a.a-b.a||a.b-b.b);
 }
 function gdrtLearningPlanFor(pr){
  const levelId=/^g[0-9]+$/.test(pr.key)?Number(pr.key.slice(1)):0;
@@ -1134,13 +1123,12 @@ function gdrtLearningPlanFor(pr){
    modeSegments=gdrtAttemptModule.performance.observedModeSegments(attempts);
   }catch{}
  }
- const base=gdrtLearningPlan(pr.marks,pr.hard,hotspots,byKey(pr.key)?.len,transitions);
  const data=gdrtSectionCache.get(levelId);
- const plan=data&&gdrtSectionsModule?gdrtSectionsModule.structuralPlan(data,base,byKey(pr.key)?.len):base;
+ const plan=gdrtLearningPlan(pr.marks,pr.hard,hotspots,byKey(pr.key)?.len,transitions,data,pr.d);
  return {...plan,hotspots,transitions,modeSegments,attempts};
 }
 const red=(pr,m,a,b)=>pr.tasks.some(t=>t.m==m&&((Math.abs(t.a-a)<=8&&Math.abs(t.b-b)<=8)||(t.a<=a&&t.b>=b&&(b-a)/(t.b-t.a)>.85)||(a<=t.a&&b>=t.b&&(t.b-t.a)/(b-a)>.85)));
-function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<5||(m==="learn"&&b-a>25))return null;if(a===0&&b===100){if(pr.tasks.some(t=>t.a===0&&t.b===100))return null;n=1;desc="Finaler Full Clear"}if(!custom&&m==="cons"&&!(a===0&&b===100)&&red(pr,m,a,b))return null;const t={id:uid(),m,a,b,desc,n,st,s:"open",custom:!!custom,paid:0,...(!custom?{autoBase:n}:{})};pr.tasks.push(t);return t}
+function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<5||(m==="learn"&&b-a>18&&!custom))return null;if(a===0&&b===100){if(pr.tasks.some(t=>t.a===0&&t.b===100))return null;n=1;desc="Finaler Full Clear"}if(!custom&&m==="cons"&&pr.tasks.some(t=>t.m===m&&t.a===a&&t.b===b))return null;const t={id:uid(),m,a,b,desc,n,st,s:"open",custom:!!custom,paid:0,...(!custom?{autoBase:n}:{})};pr.tasks.push(t);return t}
 function gdrtApplyLearningPlan(pr,plan,paid){
  if(pr.lpDone||pr.paused||pr.arch)return false;
  const range=t=>t.a+"-"+t.b;
@@ -1148,20 +1136,16 @@ function gdrtApplyLearningPlan(pr,plan,paid){
  const paidRanges=new Set(Object.keys(paid).filter(key=>key.startsWith(prefix)&&paid[key]).map(key=>key.slice(prefix.length).split("|")[0]));
  let changed=false;
  pr.tasks=pr.tasks.filter(t=>{
-  if(t.m!=="learn"||t.s!=="open"||t.custom||t.optional||t.paid||paidRanges.has(range(t))||
-   !Number.isInteger(t.autoBase)||t.autoReason||cnt(pr,t)>0)return true;
-  const goal=wanted.get(range(t));
-  if(!goal){changed=true;return false}
-  if(t.desc!==goal.desc||t.st!==goal.st){t.desc=goal.desc;t.st=goal.st;changed=true}
+  if(t.m!=="learn"||t.custom||t.optional)return true;
+  const goal=wanted.get(range(t));if(!goal){changed=true;return false}
+  if(t.desc!==goal.desc||t.st!==1||t.n!==1){t.desc=goal.desc;t.st=1;t.n=1;changed=true}
   return true;
  });
- const existing=new Set(pr.tasks.filter(t=>t.m==="learn"&&!t.optional).map(range));
+ const existing=new Set(pr.tasks.filter(t=>t.m==="learn"&&!t.optional&&!t.custom).map(range));
  for(const g of plan.goals){
-  const key=range(g);
-  if(existing.has(key))continue;
-  const task=addT(pr,"learn",g.a,g.b,g.desc,1,g.st,false);
-  if(!task)continue;
-  if(cnt(pr,task)>=task.n){task.s="done";task.paid=1}
+  const key=range(g);if(existing.has(key))continue;
+  const task=addT(pr,"learn",g.a,g.b,g.desc,1,1,false);if(!task)continue;
+  if(cnt(pr,task)>=1){task.s="done";task.paid=1}
   if(paidRanges.has(key))task.paid=1;
   existing.add(key);changed=true;
  }
@@ -1169,19 +1153,15 @@ function gdrtApplyLearningPlan(pr,plan,paid){
 }
 function genCons(pr){
  if(pr.cpDone)return;
- const runs=[[0,40,2],[30,70,2],[60,100,2],[0,65,2],[35,100,2],[0,100,1]];
- runs.forEach(([a,b,n],i)=>addT(pr,"cons",a,b,a===0&&b===100?"Finaler Full Clear":"Langen Run sicher schaffen",n,1+Math.floor(i/2)));
- normalizeFullClear(pr);
+ const plan=gdrtLearningPlanFor(pr);
+ const sections=pr.tasks.filter(t=>t.m==="learn"&&!t.custom&&!t.optional).sort((a,b)=>a.a-b.a);
+ if(sections.length&&sections[0].a===0&&sections.at(-1).b===100&&sections.every((t,i)=>!i||t.a===sections[i-1].b))plan.points=[0,...sections.map(t=>t.b)];
+ for(const g of gdrtConsistencyPlan(plan,pr.d))addT(pr,"cons",g.a,g.b,"Sections verbinden",g.n,1,false);
 }
 function normalizeFullClear(pr){
- let changed=false,full=pr.tasks.filter(t=>t.a===0&&t.b===100);
- if(full.length){
-  const keep=full.find(t=>t.s==="done")||full.find(t=>t.paid)||full[0];
-  if(full.length>1){pr.tasks=pr.tasks.filter(t=>t.a!==0||t.b!==100||t===keep);changed=true}
-  if(keep.n!==1||keep.m!=="cons"||keep.desc!=="Finaler Full Clear"){keep.n=1;keep.m="cons";keep.desc="Finaler Full Clear";changed=true}
- }
- for(const t of pr.tasks)if(t.m==="cons"&&!t.custom&&t.s==="open"&&!(t.a===0&&t.b===100)&&t.n>2){t.n=2;changed=true}
- return changed;
+ const before=pr.tasks.length;
+ pr.tasks=pr.tasks.filter(t=>t.a!==0||t.b!==100||t.s==="done");
+ return before!==pr.tasks.length;
 }
 function finishTrainingProject(pr){
  if(!pr)return false;
@@ -1193,15 +1173,18 @@ function finishTrainingProject(pr){
  return changed;
 }
 function gdrtMigrateTraining(pr){
- if(pr.planV===3){let changed=normalizeFullClear(pr);const l=byKey(pr.key);if((l&&isDone(l))||pr.runs.some(r=>r.a===0&&r.b===100&&!r.practice&&!r.startPos))changed=finishTrainingProject(pr)||changed;return changed;}
- const next=[];
- for(const t of pr.tasks){
-  if(t.m==="learn"&&t.b-t.a>25){
-   const count=Math.ceil((t.b-t.a)/25);
-   for(let i=0;i<count;i++){const a=Math.round(t.a+(t.b-t.a)*i/count),b=Math.round(t.a+(t.b-t.a)*(i+1)/count);next.push({...t,id:uid(),a,b,desc:"Kurzer Lernabschnitt · "+(t.desc||"Learning"),paid:t.s==="done"?1:t.paid})}
-  }else if(t.m!=="cons"||t.custom||t.s!=="open")next.push(t);
- }
- pr.tasks=next;pr.planV=3;if(pr.lpDone&&!pr.cpDone)genCons(pr);normalizeFullClear(pr);const l=byKey(pr.key);if((l&&isDone(l))||pr.runs.some(r=>r.a===0&&r.b===100&&!r.practice&&!r.startPos))finishTrainingProject(pr);return true;
+ const l=byKey(pr.key);
+ if((l&&isDone(l))||pr.runs.some(r=>r.a===0&&r.b===100&&!r.practice&&!r.startPos)){const changed=finishTrainingProject(pr);if(pr.planV!==4){pr.planV=4;return true}return changed}
+ if(pr.planV===4)return normalizeFullClear(pr);
+ const plan=gdrtLearningPlanFor(pr);
+ pr.tasks=pr.tasks.filter(t=>t.custom||t.optional);
+ pr.lpDone=0;pr.cpDone=0;pr.planV=4;
+ const paused=pr.paused,arch=pr.arch;pr.paused=false;pr.arch=0;
+ gdrtApplyLearningPlan(pr,plan,TR().paid);
+ pr.paused=paused;pr.arch=arch;
+ const out={xp:0,done:0,goals:[]};phase(pr,out);
+ if(!pr.lpDone)pr.mode="learn";
+ return true;
 }
 function gdrtStartpos(l){
  if(!l)return[];const raw=l["startpos-copy"]??l.startpos??l.startPosId??l.startposId??l.startposID??l.sp??[];
@@ -1220,7 +1203,7 @@ function evalTasks(pr,out){let xp=0;for(const t of pr.tasks){if(t.s!="open"||(t.
 function bonus(pr,f,why,out){const k=f+"|"+pr.key;if(TR().paid[k])return;TR().paid[k]=1;const xp=Math.round(.3*xpFor({d:pr.d}));P.xpLog.push({t:Date.now(),why,xp});out.xp+=xp}
 function phase(pr,out){const Lt=pr.tasks.filter(t=>t.m=="learn"&&!t.optional);
  if(!pr.lpDone&&Lt.length&&Lt.every(t=>t.s!="open")){pr.lpDone=1;bonus(pr,"lp","Learning Phase abgeschlossen: "+pr.n,out);out.phase="Learning Phase";genCons(pr);out.xp+=evalTasks(pr,out)}
- const Ct=pr.tasks.filter(t=>t.m=="cons");if(pr.lpDone&&!pr.cpDone&&Ct.length&&Ct.every(t=>t.s!="open")&&Ct.some(t=>t.a==0&&t.b==100&&t.s=="done")){pr.cpDone=1;bonus(pr,"cp","Consistency Builder abgeschlossen: "+pr.n,out);out.phase="Consistency Builder"}}
+ const Ct=pr.tasks.filter(t=>t.m=="cons"&&!t.optional);if(pr.lpDone&&!pr.cpDone&&Ct.length&&Ct.every(t=>t.s!="open")){pr.cpDone=1;bonus(pr,"cp","Consistency Builder abgeschlossen: "+pr.n,out);out.phase="Consistency Builder"}}
 // Erfolgreichen Run eintragen: deckt automatisch alle vollständig enthaltenen Ziele ab (ein einzelner Run, keine Verkettung getrennter Runs)
 function logRun(a,b,c){const pr=PR();if(!pr||pr.paused)return{err:"Training ist pausiert."};if(pr.cpDone&&pr.tasks.some(t=>t.a===0&&t.b===100&&t.s==="done"))return{err:"Level bereits abgeschlossen."};a=Math.round(a);b=Math.round(b);c=Math.round(c||1);
  if(!(a>=0&&b<=100&&b-a>=3))return{err:"Ungültiger Bereich: 0 ≤ von < bis ≤ 100, mindestens 3 %."};if(!(c>=1&&c<=50))return{err:"Anzahl 1–50."};
@@ -1232,12 +1215,12 @@ function applyTrainingRun(pr,record){
  out.xp+=evalTasks(pr,out);phase(pr,out);return out;
 }
 const findProj=l=>lk(l) in TR().projects?lk(l):("n"+l.n.toLowerCase()) in TR().projects?"n"+l.n.toLowerCase():null;
-function startTraining(l){let k=findProj(l);if(!k){k=lk(l);const pr={v:2,planV:3,key:k,n:l.n,d:l.d,created:Date.now(),paused:false,mode:"learn",marks:[],hard:[],tasks:[],runs:[],lpDone:0,cpDone:0};TR().projects[k]=pr;gdrtApplyLearningPlan(pr,gdrtLearningPlanFor(pr),TR().paid)}const pj=TR().projects[k];gdrtMigrateTraining(pj);if(pj.arch){pj.arch=0;toast("Level aus dem Archiv wieder aktiviert.")}TR().cur=k;persist();goTab("train")}
+function startTraining(l){let k=findProj(l);if(!k){k=lk(l);const pr={v:2,planV:4,key:k,n:l.n,d:l.d,created:Date.now(),paused:false,mode:"learn",marks:[],hard:[],tasks:[],runs:[],lpDone:0,cpDone:0};TR().projects[k]=pr;gdrtApplyLearningPlan(pr,gdrtLearningPlanFor(pr),TR().paid)}const pj=TR().projects[k];gdrtMigrateTraining(pj);if(pj.arch){pj.arch=0;toast("Level aus dem Archiv wieder aktiviert.")}TR().cur=k;persist();goTab("train")}
 const goTab=t=>navButtons.find(button=>button.dataset.t===t)?.click();
 const trainLine=()=>{const p=PR();return p?`Training: <b>${esc(p.n)}</b>${p.paused?" (pausiert)":""} · Learning ${Math.round(lp(p)*100)} % · Consistency ${p.lpDone?Math.round(cp(p)*100)+" %":"gesperrt"}`:'<span class="note">Kein aktives Training</span>'};
 function sanTrain(t){const o={cur:null,projects:{},paid:{}};if(!t||typeof t!="object")return o;const n=(x,a,b,d)=>{x=parseFloat(x);return isNaN(x)?d:clp(x,a,b)},s=(x,m)=>String(x==null?"":x).slice(0,m),arr=x=>Array.isArray(x)?x:[];
  for(const[k,p]of Object.entries(t.projects||{}).slice(0,100)){if(!p||typeof p!="object")continue;
-  const pr={v:2,key:s(p.key||k,60),n:s(p.n,120),d:n(p.d,-50,100,0),created:n(p.created,0,9e15,0),paused:!!p.paused,arch:n(p.arch,0,9e15,0),mode:p.mode=="cons"?"cons":"learn",planV:p.planV===3?3:0,lpDone:p.lpDone?1:0,cpDone:p.cpDone?1:0,
+  const pr={v:2,key:s(p.key||k,60),n:s(p.n,120),d:n(p.d,-50,100,0),created:n(p.created,0,9e15,0),paused:!!p.paused,arch:n(p.arch,0,9e15,0),mode:p.mode=="cons"?"cons":"learn",planV:p.planV===4?4:p.planV===3?3:0,lpDone:p.lpDone?1:0,cpDone:p.cpDone?1:0,
    marks:arr(p.marks).slice(0,20).map(m=>({at:n(m.at,1,99,0),label:s(m.label,40)})).filter(m=>m.at>0),
    hard:arr(p.hard).slice(0,30).map(h=>({a:n(h.a,0,100,0),b:n(h.b,0,100,0),note:s(h.note,100)})).filter(h=>h.b>h.a),
    tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,...(x.optional&&x.m==='learn'?{optional:true}:{}),paid:x.paid?1:0,...(Number.isInteger(x.autoBase)&&x.autoBase>=1&&x.autoBase<=50?{autoBase:x.autoBase}:{}),...(["hard","strong"].includes(x.autoReason)?{autoReason:x.autoReason}:{}),at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
@@ -1270,7 +1253,7 @@ function gdrtEvidenceHtml(pr,plan){
  const sources=plan.sources.join(" + ")||"Prozentbasierte Aufteilung";
  const preview=pr.lpDone?"":`<details id="learningPlanPreview"><summary>Lernplan ansehen (${plan.goals.length} Vorschläge)</summary>
  ${plan.goals.map(g=>`<div class="row"><b>${g.a}–${g.b} %</b><span class="note">${esc(g.desc)}</span></div>`).join("")}
- <p class="note">Beim Übernehmen können offene automatische Ziele ohne Fortschritt ersetzt werden.</p>
+ <p class="note">Automatische Lernziele entsprechen den erkannten Sections. Gespeicherte Runs und XP bleiben erhalten.</p>
  <button class="lk" id="adoptLearningPlan" ${pr.paused?"disabled":""}>Lernplan übernehmen</button></details>`;
  const structure=plan.structure?`<details><summary>Erkannte Gameplay-Parts (${plan.structure.parts.length})</summary><p class="note">Geschätzte Portalpositionen aus der originalen Level-Geometrie · keine verifizierten Creator-Grenzen.</p>${plan.structure.parts.map(p=>`<div class="row"><b>${p.from.toFixed(2)}–${p.to.toFixed(2)} %</b><span>${esc(gdrtSectionsModule.partLabel(p))}</span></div>`).join("")}</details>`:"";
  const changeList=plan.transitions.length?`<details><summary>Beobachtete Gamemode-Wechsel (${plan.transitions.length})</summary>${plan.transitions.map(x=>`<div class="row"><b>ca. ${x.at} %</b> <span>${esc(x.label)}</span></div>`).join("")}</details>`:"<p class=\"note\">Für dieses Level sind noch keine Gamemode-Wechsel aufgezeichnet.</p>";
@@ -1518,12 +1501,12 @@ function renderTrain(){let migrated=false;for(const p of projs())if(gdrtMigrateT
  const l=byKey(pr.key),m=pr.mode,plan=gdrtLearningPlanFor(pr),cs=consScore(pr),lt=pr.tasks.filter(t=>t.m=="learn"&&!t.optional),open=lt.filter(t=>t.s=="open"),best0=Math.max(0,...pr.runs.filter(r=>r.a==0).map(r=>r.b)),longest=Math.max(0,...pr.runs.map(r=>r.b-r.a));
  const sk=l?tagsOf(l).map(x=>`<span class="tg sc gddp">${esc(x.t)}</span>`).join(""):"";
  const sorted=pr.tasks.filter(t=>t.m==m).sort((x,y)=>(x.s=="open"?0:1)-(y.s=="open"?0:1)||x.st-y.st||x.a-y.a);
- const body=m=="cons"&&!pr.lpDone?`<div class="box lockb"><h3 style="margin-top:0">🔒 Consistency Builder gesperrt</h3><p class="note">Er wird freigeschaltet, sobald alle Lernziele der Learning Phase erfüllt sind. Noch offen (${open.length} von ${lt.length}):</p>${open.map(t=>`<div class="note">• ${t.a}–${t.b} % · ${esc(t.desc)}</div>`).join("")}<div class="prog" style="margin-top:10px"><i style="width:${lp(pr)*100}%"></i></div></div>`:
+ const body=m=="cons"&&pr.cpDone?`<div class="box"><h3>Bereit für Runs von 0 %</h3><p class="note">Pflichttraining beendet. Spiele Normal Mode und trainiere Schwachstellen bei Bedarf.</p></div>`:m=="cons"&&!pr.lpDone?`<div class="box lockb"><h3 style="margin-top:0">🔒 Consistency Builder gesperrt</h3><p class="note">Er wird freigeschaltet, sobald alle Lernziele der Learning Phase erfüllt sind. Noch offen (${open.length} von ${lt.length}):</p>${open.map(t=>`<div class="note">• ${t.a}–${t.b} % · ${esc(t.desc)}</div>`).join("")}<div class="prog" style="margin-top:10px"><i style="width:${lp(pr)*100}%"></i></div></div>`:
   `${m=="cons"?`<div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Consistency-Bewertung</h3>${cs?`<div class="row"><b style="font-size:22px">${cs.sc} / 100</b></div><div class="note">Längster Run ${Math.round(cs.long*100)} % (40 %) · Consistency-Ziele ${Math.round(cs.cp*100)} % (35 %) · Wiederholungen ${Math.round(cs.reps*100)} % (25 %). Grundlage sind nur deine eingetragenen erfolgreichen Runs.</div>`:'<div class="note">Noch keine Runs eingetragen.</div>'}</div>`:""}
   <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${m=="learn"?"Lernziele":"Consistency-Ziele"} (${sorted.filter(t=>t.s!="open").length}/${sorted.length})</b><button class="lk" id="tNew">+ Eigenes Ziel</button></div>${sorted.map(t=>goalCard(pr,t)).join("")||'<p class="note">Für diese Phase sind keine Ziele gespeichert. Erstelle einen Vorschlag für dieses Level.</p><button class="lk" id="restoreTrainingGoals">Trainingsziele vorschlagen</button>'}`;
  $("trC").innerHTML=`${list}<div class="box training-current"><div class="al"><div class="th" style="height:84px">${l?cover(l,"t")+thumb(l):""}</div><div><h3 style="margin:0">${esc(pr.n)} ${l?badge(l):""}</h3><div class="meta">Song: ${l&&l.song?`<b>${esc(l.song)}</b>`:'<span class="u">unbekannt</span>'} · Dauer: ${l&&l.len?Math.floor(l.len/60)+":"+String(l.len%60).padStart(2,"0"):'<span class="u">unbekannt</span>'}</div><div class="rt">${sk||'<span class="note">keine GDDP-Skillset-Tags</span>'}</div><div class="row" style="margin-top:8px"><button class="lk" id="trPause">${pr.paused?uiIcon("play")+" Fortsetzen":uiIcon("pause")+" Pausieren"}</button>${l?`<button class="lk" id="trFin">Abschluss eintragen</button>`:""}</div></div></div>${pr.paused?'<div class="warn">Training pausiert. Alle Daten bleiben erhalten. Runs können nach dem Fortsetzen eingetragen werden.</div>':""}</div>
  <div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Run eintragen</h3><p class="note">Trage einen erfolgreichen Run ein. Alle Ziele, die vollständig in diesem einen Run liegen, werden automatisch erledigt. Getrennte Runs werden nicht zusammengerechnet.</p><div class="row"><input id="rA" class="inp" type="number" min="0" max="99" placeholder="von %" style="width:90px"><input id="rB" class="inp" type="number" min="1" max="100" placeholder="bis %" style="width:90px"><input id="rC" class="inp" type="number" min="1" max="50" value="1" title="Anzahl" style="width:70px"><button class="go" style="margin:0;width:auto;padding:9px 16px" id="rGo" ${pr.paused?"disabled":""}>Als erfolgreich eintragen</button></div>${pr.runs.length?`<div class="note" style="margin-top:8px">Letzte Runs: ${pr.runs.slice(-5).reverse().map((r,i)=>`${r.a}–${r.b} %${r.c>1?" ×"+r.c:""} <button class="lk" data-rr="${pr.runs.length-1-i}" style="padding:1px 8px;min-height:0">✕</button>`).join(" · ")}</div>`:""}<div id="trBan"></div></div>
- <div class="row" style="margin-bottom:14px"><button class="modeb ${m=="learn"?"on":""}" data-mode="learn"><b>LEARNING PHASE</b><span>${open.length?open.length+" Lernziele offen":"abgeschlossen"} · maximal 25 % je Lernziel</span></button><button class="modeb ${m=="cons"?"on":""} ${pr.lpDone?"":"lock"}" data-mode="cons"><b>${pr.lpDone?"":"🔒 "}CONSISTENCY BUILDER</b><span>${pr.lpDone?"Teilruns · 2 Erfolge · Full Clear 1×":"nach der Learning Phase"}</span></button></div><section class="box" id="trainingGoals"><h2 style="margin-top:0">Was du jetzt trainierst</h2>${body}</section>
+ <div class="row" style="margin-bottom:14px"><button class="modeb ${m=="learn"?"on":""}" data-mode="learn"><b>LEARNING PHASE</b><span>${open.length?open.length+" Lernziele offen":"abgeschlossen"} · eine Section einmal schaffen</span></button><button class="modeb ${m=="cons"?"on":""} ${pr.lpDone?"":"lock"}" data-mode="cons"><b>${pr.lpDone?"":"🔒 "}CONSISTENCY BUILDER</b><span>${pr.lpDone?"Sections verbinden · 2 Erfolge":"nach der Learning Phase"}</span></button></div><section class="box" id="trainingGoals"><h2 style="margin-top:0">Was du jetzt trainierst</h2>${body}</section>
  ${gdrtStartposHtml(l)}<div class="stats" style="margin-top:14px">${[["Learning",Math.round(lp(pr)*100)+" %"],["Consistency",pr.lpDone?Math.round(cp(pr)*100)+" %":"🔒"],["Ziele erledigt",pr.tasks.filter(t=>t.s=="done").length],["Erfolgreiche Runs",sumC(pr)],["Bester Run ab Start",best0?best0+" %":"–"],["Längster Run",longest?longest+" %":"–"]].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join("")}</div>
  <div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Fortschritt im Level</h3>${tline(pr)}</div>
  ${gdrtEvidenceHtml(pr,plan)}${gdrtHeatmapHtml(pr)}<details id="trainingMarkers" class="box" style="margin-bottom:14px"><summary>Levelstruktur festlegen (optional)</summary><p class="note">Trage bekannte Übergänge oder einen Drop als Marker und schwierige Passagen als Bereiche ein. Die Änderungen erscheinen im Lernplan.</p>${pr.marks.map((x,i)=>`<div class="row" style="margin:4px 0"><b>${x.at} %</b><span class="note" style="flex:1">${esc(x.label)}</span><button class="lk" data-md="${i}">Entfernen</button></div>`).join("")}<div class="row"><input id="mAt" class="inp" type="number" min="1" max="99" placeholder="bei %" style="width:84px"><input id="mLb" class="inp" placeholder="Name (z. B. Drop)" maxlength="40" style="flex:1;min-width:120px"><button class="lk" id="mAdd">Marker hinzufügen</button></div>${pr.hard.map((h,i)=>`<div class="row" style="margin:4px 0"><b>${h.a}–${h.b} %</b><span class="note" style="flex:1">schwer ${esc(h.note)}</span><button class="lk" data-hd="${i}">Entfernen</button></div>`).join("")}<div class="row" style="margin-top:6px"><input id="hA" class="inp" type="number" min="0" max="100" placeholder="schwer von %" style="width:110px"><input id="hB" class="inp" type="number" min="0" max="100" placeholder="bis %" style="width:84px"><input id="hN" class="inp" placeholder="Notiz" maxlength="100" style="flex:1;min-width:100px"><button class="lk" id="hAdd">Stelle hinzufügen</button></div></details>
@@ -1534,7 +1517,7 @@ function askTask(tid){const pr=PR(),t=tid?pr.tasks.find(x=>x.id==tid):null,m=pr.
  $("dlg2").innerHTML=`<div class="fm" style="padding:18px"><h3 style="margin:0 0 8px">${t?"Ziel bearbeiten":"Eigenes Ziel"}</h3><div class="g" style="gap:8px"><div><label>Von %</label><input id="tA" class="inp" type="number" min="0" max="99" value="${t?t.a:0}" style="width:100%"></div><div><label>Bis %</label><input id="tB" class="inp" type="number" min="1" max="100" value="${t?t.b:20}" style="width:100%"></div></div><label>Beschreibung</label><input id="tD" class="inp" maxlength="150" value="${esc(t?t.desc:"Eigenes Ziel")}" style="width:100%"><label>Benötigte erfolgreiche Runs</label><input id="tG" class="inp" type="number" min="1" max="50" value="${t?t.n:1}" style="width:100%"><div class="row" style="margin-top:12px"><button class="go" style="margin:0;flex:1" id="tOk">Speichern</button><button class="lk" id="tCa">Abbrechen</button></div></div>`;
  $("tCa").onclick=()=>$("dlg2").close();
  $("tOk").onclick=()=>{const a=parseInt($("tA").value),b=parseInt($("tB").value),g=parseInt($("tG").value);if(!(a>=0&&b<=100&&b-a>=5)||!(g>=1&&g<=50)){toast("Ungültig: 0 ≤ von < bis ≤ 100 (mindestens 5 %), Runs 1–50.");return}
-  if(m==="learn"&&b-a>25){toast("Learning-Ziele dürfen maximal 25 % lang sein. Längere Runs gehören in den Consistency Builder.");return}const d=$("tD").value.slice(0,150)||"Eigenes Ziel";if(t){if(t.a!==a||t.b!==b)delete t.autoBase;delete t.autoReason;Object.assign(t,{a,b,n:a===0&&b===100?1:g,desc:d,custom:true});normalizeFullClear(pr)}else addT(pr,m,a,b,d,g,7,true);const o={xp:0,done:0};evalTasks(pr,o);phase(pr,o);persist();$("dlg2").close();renderTrain()};$("dlg2").showModal()}
+  if(a===0&&b===100){toast("Ein Full Clear ist kein Pflicht-Trainingsziel.");return}if(m==="learn"&&b-a>18){toast("Learning-Ziele dürfen maximal 18 % lang sein.");return}const d=$("tD").value.slice(0,150)||"Eigenes Ziel";if(t){if(t.a!==a||t.b!==b)delete t.autoBase;delete t.autoReason;Object.assign(t,{a,b,n:a===0&&b===100?1:g,desc:d,custom:true});normalizeFullClear(pr)}else addT(pr,m,a,b,d,g,7,true);const o={xp:0,done:0};evalTasks(pr,o);phase(pr,o);persist();$("dlg2").close();renderTrain()};$("dlg2").showModal()}
 function trFeedback(o){if(o.err){toast(o.err);return}let m=o.done?`${o.done} Ziel${o.done>1?"e":""} erledigt${o.xp?": +"+o.xp+" XP":""}`:"Run eingetragen";if(o.phase)m+=` · ${o.phase} abgeschlossen!`;toast(m);renderTrain();
  if(o.full){const pr=PR(),l=pr&&byKey(pr.key);if(l&&!isDone(l)){const result=register(l,{at:new Date().toISOString().slice(0,10),note:"Manuell als 0–100 % eingetragen"});feedback(result,l);renderTrain()}}}
 $("trC").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const pr=PR(),d=b.dataset;
@@ -2012,6 +1995,7 @@ window.gdrtConnect={
    const data=gdrtSectionsModule.decodeSections(snapshot.sectionAnalysis);
    if(data&&JSON.stringify(data)!==JSON.stringify(gdrtSectionCache.get(levelId))){
     gdrtSectionCache.set(levelId,data);if(gdrtSectionCache.size>100)gdrtSectionCache.delete(gdrtSectionCache.keys().next().value);
+    const project=TR().projects["g"+levelId];if(project&&!project.lpDone&&gdrtApplyLearningPlan(project,gdrtLearningPlanFor(project),TR().paid)){const out={xp:0,done:0,goals:[]};phase(project,out);persist()}
     if(PR()?.key==="g"+levelId&&!$("train").classList.contains("hid"))renderTrain();
    }
   }
@@ -2045,7 +2029,7 @@ window.gdrtConnect={
    }
    for(const levelId of affectedLevels){
     const project=P.train.projects["g"+levelId];
-    if(project&&gdrtSectionCache.has(levelId)&&gdrtSectionsModule)gdrtApplyLearningPlan(project,gdrtLearningPlanFor(project),P.train.paid);
+    if(project&&!project.lpDone){gdrtApplyLearningPlan(project,gdrtLearningPlanFor(project),P.train.paid);const out={xp:0,done:0,goals:[]};phase(project,out)}
     if(!project||!connectReceipts.adjustTrainingGoals(project,connectReceipts.attemptsFor(draft,P.id,levelId),P.train.paid))continue;
     const out={xp:0,done:0,goals:[]};
     out.xp=evalTasks(project,out);phase(project,out);
