@@ -23,6 +23,7 @@ async function serveWebsite(t){
   const files=new Map([['index.html','text/html'],['connect-preview.html','text/html'],
     ['connect-preview.mjs','text/javascript'],['connect-receipts.mjs','text/javascript'],
     ['connect-training.mjs','text/javascript'],['connect-pairing.mjs','text/javascript'],
+    ['connect-startpos.mjs','text/javascript'],
     ['training-performance.mjs','text/javascript'],['training-sections.mjs','text/javascript']]);
   const server=createServer(async (req,res)=>{
     const file=req.url.slice(1)||'index.html';
@@ -151,10 +152,10 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   await waiting.goto(url);
   await waiting.locator('#profileWait').waitFor();
   offline=true;
-  await frame.getByText('Keine Verbindung · erneuter Versuch',{exact:false}).waitFor();
+  await frame.locator('#state').filter({hasText:'Keine Verbindung · erneuter Versuch'}).waitFor();
   offline=false;
   token=tokenB;
-  await frame.getByText('Kopplung abgelaufen.',{exact:false}).waitFor();
+  await frame.locator('#state').filter({hasText:'Kopplung abgelaufen.'}).waitFor();
   await ready(waiting);
   assert.equal(denied,1);
   await waiting.close();
@@ -203,13 +204,13 @@ test('book from the Training tab, retry storage failure, and re-pair without rep
   assert.equal(await remembered.locator('#book').isChecked(),false);
   assert.match(await page.locator('#connectBooking').textContent(),/Buchung aus/);
   offline=true;
-  await remembered.getByText('Keine Verbindung · erneuter Versuch',{exact:false}).waitFor();
+  await remembered.locator('#state').filter({hasText:'Keine Verbindung · erneuter Versuch'}).waitFor();
   offline=false;
   await remembered.getByText('Verbunden · Live',{exact:true}).waitFor();
   assert.deepEqual((await storage()).profiles.p1.xpLog,db.profiles.p1.xpLog);
 
   token=tokenA;
-  await remembered.getByText('Kopplung abgelaufen.',{exact:false}).waitFor();
+  await remembered.locator('#state').filter({hasText:'Kopplung abgelaufen.'}).waitFor();
   await remembered.locator('#forget').waitFor({state:'hidden'});
   await page.reload();
   await ready(page);
