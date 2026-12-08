@@ -77,7 +77,7 @@ export function sessionStats(attempts,dayOf){
     const day=dayOf(r.timestamp),previous=sessions.at(-1);
     if(!previous||r.timestamp-previous.last>1800||day!==previous.day)
       sessions.push({day,first:r.timestamp,last:r.timestamp,count:0,best:null,longest:0,clears:0,
-        measured:0,activeMs:0,goals:[],bestRun:null,newBest:null,newLongest:null,spanTotal:0,spanCount:0,progressTotal:0,progressCount:0});
+        measured:0,activeMs:0,goals:[],bestRun:null,newBest:null,newLongest:null,spanTotal:0,spanCount:0,progressTotal:0,progressCount:0,startposGroups:{}});
     const s=sessions.at(-1);
     s.last=r.timestamp;s.count++;
     if(validActiveMs(r.activeMs)){s.activeMs+=r.activeMs;s.measured++}
@@ -90,6 +90,11 @@ export function sessionStats(attempts,dayOf){
     if(!r.practice){
       const span=r.to-r.from;
       s.spanTotal+=span;s.spanCount++;
+      if(r.startPos&&Number.isFinite(r.from)&&r.from>=0&&r.from<100){
+        const key=String(Math.round(r.from*2));
+        const group=s.startposGroups[key]??={count:0,total:0};
+        group.count++;group.total+=span;
+      }
       s.longest=Math.max(s.longest,span);
       if(span>bestSpan){bestSpan=span;s.newLongest=span}
       const score=[Number(isFullClear(r)),r.goals?.length||0,span];
@@ -109,6 +114,7 @@ export function sessionStats(attempts,dayOf){
 export function sessionBaseline(sessions,mode){
   if(!['normal','startpos'].includes(mode)||!Array.isArray(sessions)||sessions.length<3)return null;
   const latest=sessions.at(-1),earlier=sessions.slice(-6,-1);
+  if(mode==='startpos')return startposBaseline(latest,earlier);
   const countKey=mode==='normal'?'progressCount':'spanCount';
   const totalKey=mode==='normal'?'progressTotal':'spanTotal';
   const valid=s=>Number.isSafeInteger(s?.[countKey])&&s[countKey]>=0&&
@@ -120,6 +126,27 @@ export function sessionBaseline(sessions,mode){
   const current=latest[totalKey]/latest[countKey];
   const average=history.reduce((sum,s)=>sum+s[totalKey],0)/attempts;
   return {current,average,delta:current-average,currentAttempts:latest[countKey],priorAttempts:attempts,priorSessions:history.length};
+}
+
+// Match start positions to half-percentage-point buckets and standardize the
+// historical mean to the current mix of start positions. Never compare a late
+// start with an early start merely because both were labelled Startpos.
+function startposBaseline(latest,earlier){
+  const valid=g=>Number.isSafeInteger(g?.count)&&g.count>0&&Number.isFinite(g.total)&&g.total>=0&&g.total<=g.count*100;
+  let currentAttempts=0,priorAttempts=0,currentTotal=0,expectedTotal=0;
+  const priorSessions=new Set();
+  for(const [key,g] of Object.entries(latest.startposGroups||{})){
+    if(!/^\d{1,3}$/.test(key)||+key>200||!valid(g))continue;
+    const history=earlier.map((s,i)=>({i,group:s.startposGroups?.[key]})).filter(x=>valid(x.group));
+    const n=history.reduce((sum,x)=>sum+x.group.count,0);
+    if(n<3)continue;
+    const total=history.reduce((sum,x)=>sum+x.group.total,0);
+    currentAttempts+=g.count;priorAttempts+=n;currentTotal+=g.total;expectedTotal+=g.count*total/n;
+    for(const x of history)priorSessions.add(x.i);
+  }
+  if(currentAttempts<5||priorAttempts<10||priorSessions.size<2)return null;
+  const current=currentTotal/currentAttempts,average=expectedTotal/currentAttempts;
+  return {current,average,delta:current-average,currentAttempts,priorAttempts,priorSessions:priorSessions.size};
 }
 
 // Conditional success only when the entire interval was available in one attempt.
