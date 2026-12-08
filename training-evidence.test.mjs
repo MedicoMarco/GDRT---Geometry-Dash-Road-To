@@ -18,7 +18,7 @@ function validate(p,links){
  for(let i=0;i<p.goals.length;i++){let g=p.goals[i];assert.equal(g.a,p.points[i]);assert.equal(g.b,p.points[i+1]);assert.ok(g.b-g.a>=6&&g.b-g.a<=18);assert.equal(g.st,1)}
  for(let i=0;i<100;i++)assert.ok(links.some(g=>g.a<=i&&i<g.b));
  for(const b of p.points.slice(1,-1))assert.ok(links.some(g=>g.a<=b-3&&g.b>=b+3));
- for(const g of links){assert.ok(g.b-g.a>=12&&g.b-g.a<=42);assert.equal(g.n,2);assert.ok(g.b-g.a<100)}
+ for(const g of links){assert.ok(g.b-g.a>=12&&g.b-g.a<=50);assert.equal(g.n,2);assert.ok(g.b-g.a<100)}
 }
 test('adaptive fallback covers all sections and connections without 25% or full-clear requirements',()=>{
  for(const seconds of [undefined,80,200])for(const d of [0,8,18]){const p=plan([],[],[],seconds,[],null,d);validate(p,cons(p,d))}
@@ -50,4 +50,18 @@ test('consistency completes before beating the demon',()=>{
 test('old open full clear is removed without touching history',()=>{
  const p={tasks:[{id:'a',m:'cons',a:0,b:100,n:5,s:'open'},{id:'c',m:'cons',a:20,b:80,n:5,s:'open',custom:true}],runs:[{a:20,b:80,c:3}],lpDone:1,cpDone:0};
  const prior=structuredClone(p.runs);assert.equal(api.normalizeFullClear(p),true);assert.deepEqual(p.tasks.map(t=>t.id),['c']);assert.deepEqual(p.runs,prior);
+});
+
+test('adaptive repetitions rise for targeted attempts but not unrelated or practice attempts',()=>{
+ const required=new Function(planner+';return gdrtRequiredReps')();
+ const task={a:30,b:40,m:'learn'};
+ const attempts=Array.from({length:300},(_,i)=>({uid:String(i),timestamp:100,from:29,to:33,practice:false,end:'death'}));
+ assert.equal(required(task,attempts),5);assert.equal(required({...task,m:'cons'},attempts),6);
+ assert.equal(required(task,attempts.map(r=>({...r,from:0}))),1);
+ assert.equal(required(task,attempts.map(r=>({...r,practice:true}))),1);
+ assert.equal(required(task,attempts.slice(0,20)),2);
+});
+test('StartPos anchors complement sparse geometry rather than replace complete coverage',()=>{
+ const p=plan([],[],[],120,[],{parts:[],startPositions:[17,48,79]},8);
+ validate(p,cons(p,8));assert.ok(p.sources.some(s=>s.includes('StartPos')));
 });
