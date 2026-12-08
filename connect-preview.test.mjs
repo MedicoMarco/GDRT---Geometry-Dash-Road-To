@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decodeSnapshot,decodeReasons,integrityReport,readBookingPreference,writeBookingPreference,bookingPreferenceKey} from './connect-preview.mjs';
+import {decodeSnapshot,decodeReasons,integrityReport,readBookingPreference,writeBookingPreference,bookingPreferenceKey,normalizeTrainingIds,trainingIdsForProfile,trainingSyncMessage} from './connect-preview.mjs';
 const base={version:1,active:true,levelId:123,percent:37.5,practice:true,startPos:true,runs:[{levelId:123,from:20,to:37.5,end:'death',integrity:'clean'}]};
 test('accept valid snapshot but never award integrity',()=>{const v=decodeSnapshot(base);assert.equal(v.percent,37.5);assert.equal(v.integrity,'unknown');assert.equal(v.runs[0].integrity,'unknown');});
 test('reject invalid version, progress, and runs',()=>{for(const bad of [{version:99},{percent:Infinity},{percent:-1},{levelId:'123'},{runs:[{levelId:123,from:80,to:20,end:'death'}]},{runs:Array(101).fill(base.runs[0])}])assert.throws(()=>decodeSnapshot({...base,...bad}));});
@@ -65,4 +65,15 @@ test('current Eclipse and Connect versions are diagnostic only and never overrid
  assert.equal(s.eclipseVersion,'v1.10.2-beta.1');assert.equal(s.connectVersion,'0.1.8');assert.equal(s.reportedIntegrity,'unknown');assert.equal(s.integrity,'unknown');
  assert.equal(decodeSnapshot(base).eclipseVersion,null);assert.equal(decodeSnapshot({...base,eclipseVersion:'<script>'}).eclipseVersion,null);
  assert.equal(decodeSnapshot({...base,eclipseVersion:'not-loaded'}).eclipseVersion,'not-loaded');
+});
+
+test('training context uses only active projects and deduplicates valid IDs',()=>{
+  const profile={train:{cur:'g303',projects:{g101:{},g202:{paused:true},g303:{},g404:{arch:1},g505:{cpDone:1},bad:{},g22:{}}}};
+  assert.deepEqual(trainingIdsForProfile(profile),[303,101]);
+  assert.deepEqual(normalizeTrainingIds([101,101,22,'202',303]),[101,303]);
+  assert.equal(trainingIdsForProfile(null),null);
+  assert.deepEqual(trainingIdsForProfile({train:{projects:{}}}),[]);
+  assert.match(trainingSyncMessage({trainingContext:true,trainingContextState:'ready',trainingCount:2},[303,101]),/2 aktive Trainingslevel bestätigt/);
+  assert.match(trainingSyncMessage({trainingContext:true,trainingContextState:'empty',trainingCount:0},[101]),/weicht ab/);
+  assert.match(trainingSyncMessage({trainingContext:true,trainingContextState:'never'},[101]),/Noch nicht bestätigt/);
 });

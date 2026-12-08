@@ -27,6 +27,27 @@ export function readBookingPreference(storage){
 export function writeBookingPreference(storage,enabled){
   try{storage.setItem(bookingPreferenceKey,enabled?'on':'off');return true;}catch{return false;}
 }
+export function normalizeTrainingIds(ids){
+  if(!Array.isArray(ids))return null;
+  return [...new Set(ids.filter(id=>Number.isSafeInteger(id)&&id>22&&id<=2147483647))].slice(0,100);
+}
+export function trainingIdsForProfile(profile){
+  if(!profile||typeof profile!=='object')return null;
+  const projects=profile.train?.projects||{};
+  const ids=Object.entries(projects).filter(([key,p])=>/^g[0-9]+$/.test(key)&&p&&!p.paused&&!p.arch&&!p.cpDone).map(([key])=>Number(key.slice(1)));
+  const active=Number(String(profile.train?.cur||'').replace(/^g/,''));
+  return normalizeTrainingIds([...(ids.includes(active)?[active]:[]),...ids]);
+}
+export function trainingSyncMessage(raw,ids){
+  if(raw.trainingContext!==true)return 'Trainings-Sync: Connect-Version unterstützt keine Trainingsliste.';
+  if(ids===null)return 'Trainings-Sync: Kein GDRT-Profil ausgewählt.';
+  if(raw.trainingContextState==='ready'||raw.trainingContextState==='empty'){
+    if(Number.isInteger(raw.trainingCount)&&raw.trainingCount!==ids.length)return 'Trainings-Sync: Empfangene Anzahl weicht ab.';
+    return 'Trainings-Sync: '+ids.length+' aktive Trainingslevel bestätigt.';
+  }
+  if(raw.trainingContextState==='expired'||raw.trainingContextState==='never')return 'Trainings-Sync: Noch nicht bestätigt.';
+  return 'Trainings-Sync: '+ids.length+' aktive Trainingslevel übertragen (Empfang nicht separat bestätigt).';
+}
 function versionLabel(value){
   return typeof value==='string'&&value.length<=64&&/^(?:not-loaded|v?\d+\.\d+\.\d+(?:-(?:alpha|beta|prerelease)(?:\.\d+)?)?)$/.test(value)?value:null;
 }
@@ -72,6 +93,7 @@ if (typeof document !== 'undefined') {
   let host=null;
   try {if(window.parent!==window)host=window.parent.gdrtConnect;}catch{}
   let profiles = {}, owners = {}, ledgerError=false;
+  const syncState=document.createElement('p');syncState.id='trainingSyncState';syncState.setAttribute('role','status');syncState.textContent='Trainings-Sync: noch nicht verbunden';el('profileState').after(syncState);
   const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits gebucht','other-profile':'Anderes Profil','official-level':'Eingebautes Level · nur Live-Anzeige','untracked':'Kein passendes Training','paused':'Training pausiert/archiviert','completed-training':'Training abgeschlossen','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','eligible':'Buchbar','awaiting-verification':'Nur Diagnose','ledger-error':'Buchungsnachweis ungültig'};
   function readProfiles(){
     try {
@@ -112,10 +134,11 @@ if (typeof document !== 'undefined') {
   }
   const stop = () => { ++generation; clearTimeout(timer); controller?.abort(); controller=null; };
   const report = r => integrityReport(r.reportedIntegrity,r.integrityReasons);
-  let connectionStatus='Getrennt';
+  let connectionStatus='Getrennt',wakePoll=null;
   function updateConnection(message,snapshot=null,last=null){
     connectionStatus=message;
     if(el('state').textContent!==message)el('state').textContent=message;
+    if(!message.startsWith('Verbunden'))syncState.textContent='Trainings-Sync: '+message;
     host?.live?.(window,message,snapshot,booking,last);
   }
   const display = s => {
@@ -200,8 +223,10 @@ if (typeof document !== 'undefined') {
       const abort=new AbortController();controller=abort;
       const timeout=setTimeout(()=>abort.abort(),3000);
       try {
-        const ids=supportsTrainingContext?host?.trainingContext?.(window):null;
-        const query=Array.isArray(ids)?'?training='+ids.filter(id=>Number.isSafeInteger(id)&&id>22&&id<=2147483647).slice(0,100).join(','):'';
+        // Embedded host is authoritative. Standalone preview may explicitly select a saved profile.
+        const ids=supportsTrainingContext?normalizeTrainingIds(typeof host?.trainingContext==='function'
+          ?host.trainingContext(window):trainingIdsForProfile(readProfiles()[el('profile').value])):null;
+        const query=ids!==null?'?training='+ids.join(','):'';
         const response=await fetch('http://127.0.0.1:28491/v1/snapshot'+query,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:abort.signal,credentials:'omit',redirect:'error',targetAddressSpace:'loopback'});
         if(current!==generation)return;
         if(response.status===401){
@@ -220,6 +245,7 @@ if (typeof document !== 'undefined') {
         const snapshot=decodeSnapshot(raw);
         supportsTrainingContext=raw.trainingContext===true;
         if(current!==generation)return;
+        syncState.textContent=ids===null&&supportsTrainingContext&&typeof host?.trainingContext==='function'?'Trainings-Sync: Erster Abgleich läuft.':trainingSyncMessage(raw,ids);
         if(checkRemember){
           checkRemember=false;
           if(!snapshot.persistentPairing)el('pairingState').textContent='Für eine dauerhafte Kopplung brauchst du Connect v0.1.5.';
@@ -263,6 +289,7 @@ if (typeof document !== 'undefined') {
         if(current===generation){controller=null;timer=setTimeout(poll,delay);}
       }
     }
+    wakePoll=()=>{if(current===generation&&controller===null){clearTimeout(timer);poll();}};
     updateConnection('Verbindung wird aufgebaut');poll();
   }
   loadPairing().then(token=>{
@@ -272,5 +299,6 @@ if (typeof document !== 'undefined') {
     el('pairingState').textContent='Gespeicherte Kopplung';
     startConnecting(token);
   }).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wakePoll?.();});
   window.addEventListener('pagehide',()=>{stop();stopBooking();});
 }
