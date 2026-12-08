@@ -1,6 +1,6 @@
 import {decodeSections} from './training-sections.mjs';
 import {planSnapshot} from './connect-training.mjs';
-import {expandTrainingIds,startPosTarget,trainingLiveSnapshot} from './connect-startpos.mjs';
+import {startPosTarget,trainingLiveSnapshot} from './connect-startpos.mjs';
 import {readLedger} from './connect-receipts.mjs';
 import {decodeModeTrace,validActiveMs} from './training-performance.mjs';
 import {forgetPairing,loadPairing,savePairing,validPairingCode} from './connect-pairing.mjs';
@@ -226,8 +226,10 @@ if (typeof document !== 'undefined') {
       const timeout=setTimeout(()=>abort.abort(),3000);
       try {
         // Embedded host is authoritative. Standalone preview may explicitly select a saved profile.
-        const ids=supportsTrainingContext?expandTrainingIds(normalizeTrainingIds(typeof host?.trainingContext==='function'
-          ?host.trainingContext(window):trainingIdsForProfile(readProfiles()[el('profile').value]))):null;
+        // The bridge compares copies against original IDs only. Sending copy
+        // IDs makes a copy appear to be a training original.
+        const ids=supportsTrainingContext?normalizeTrainingIds(typeof host?.trainingContext==='function'
+          ?host.trainingContext(window):trainingIdsForProfile(readProfiles()[el('profile').value])):null;
         const query=ids!==null?'?training='+ids.join(','):'';
         const response=await fetch('http://127.0.0.1:28491/v1/snapshot'+query,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:abort.signal,credentials:'omit',redirect:'error',targetAddressSpace:'loopback'});
         if(current!==generation)return;
