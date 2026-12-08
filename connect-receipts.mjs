@@ -1,5 +1,6 @@
 // Prepare a draft that the profile editor can apply and commit in one write.
 import {planRun} from './connect-training.mjs';
+import {resolveStartPosRun} from './connect-startpos.mjs';
 import {decodeModeTrace,isFullClear,mergeRecords,updateRecords,validActiveMs} from './training-performance.mjs';
 export * as performance from './training-performance.mjs';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
@@ -140,7 +141,9 @@ export function prepareBookings(db,profileId,snapshot,{acceptCompletion=()=>fals
   const entries=readAttempts(db);
   let remaining=attemptLimit-Object.keys(entries).length,attemptsAdded=0,attemptsFull=false;
   let full=false;
-  for(const run of snapshot.runs){
+  for(const rawRun of snapshot.runs){
+    const run=resolveStartPosRun(rawRun);
+    if(!run)continue;
     if(own(entries,run?.uid)&&entries[run.uid].profileId!==profileId)continue;
     const completion=run&&validAttempt({...run,profileId})&&uidOK(run.uid)&&run.reportedIntegrity==='clear'&&run.eligible===true&&
       isFullClear(run)&&(!p.created||run.timestamp*1000>=p.created)&&!own(owners,run.uid)&&acceptCompletion(run.levelId);

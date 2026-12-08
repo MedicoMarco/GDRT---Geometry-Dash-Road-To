@@ -64,3 +64,8 @@ Eine Website kann keine systemweiten Tastendrücke erzeugen. Unter Einstellungen
 
 ## Road-Strategien und Level entdecken
 Fünf Road-Strategien ändern die Schrittweite und Gewichtung von Schwierigkeit, dokumentierten Skill-XP und Katalog-Enjoyment. Bestehende Roads werden nur durch eine ausdrücklich ausgelöste Neugenerierung oder Anpassung geändert. Die Dashboard-Empfehlungen berücksichtigen Hardest, Zielskills und gemessene Leistung bei ausreichenden Daten; ohne Hardest werden Easy Demons vorgeschlagen. Die profilbezogene Wunschliste ist unabhängig von der Road, auf 200 IDs begrenzt und Teil von Profil-Export/Import. Fehlende Skill- und Enjoyment-Daten werden nicht erfunden.
+
+
+### Connect: StartPos-Kopien
+
+Connect ordnet die bekannten GDDP-StartPos-IDs dem jeweiligen Originallevel zu. Die Trainingsliste enthält Original und eindeutige Kopien; Buchung, Attempt-Historie und Live-Anzeige verwenden das Original. Kopien gelten stets als StartPos-Runs, niemals als reguläre Levelabschlüsse. Mehrdeutige IDs werden nicht automatisch gebucht. Eigene, nicht im Katalog hinterlegte Kopien benötigen weiterhin eine explizite Zuordnung; Namen werden nicht geraten. Der abgeleitete ID-Index in `connect-startpos.mjs` muss bei Katalogänderungen aktualisiert werden (Regressionstest).

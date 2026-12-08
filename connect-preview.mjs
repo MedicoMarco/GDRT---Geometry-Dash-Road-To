@@ -1,5 +1,6 @@
 import {decodeSections} from './training-sections.mjs';
 import {planSnapshot} from './connect-training.mjs';
+import {expandTrainingIds,startPosTarget,trainingLiveSnapshot} from './connect-startpos.mjs';
 import {readLedger} from './connect-receipts.mjs';
 import {decodeModeTrace,validActiveMs} from './training-performance.mjs';
 import {forgetPairing,loadPairing,savePairing,validPairingCode} from './connect-pairing.mjs';
@@ -94,7 +95,7 @@ if (typeof document !== 'undefined') {
   try {if(window.parent!==window)host=window.parent.gdrtConnect;}catch{}
   let profiles = {}, owners = {}, ledgerError=false;
   const syncState=document.createElement('p');syncState.id='trainingSyncState';syncState.setAttribute('role','status');syncState.textContent='Trainings-Sync: noch nicht verbunden';el('profileState').after(syncState);
-  const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits gebucht','other-profile':'Anderes Profil','official-level':'Eingebautes Level · nur Live-Anzeige','untracked':'Kein passendes Training','paused':'Training pausiert/archiviert','completed-training':'Training abgeschlossen','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','eligible':'Buchbar','awaiting-verification':'Nur Diagnose','ledger-error':'Buchungsnachweis ungültig'};
+  const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits gebucht','other-profile':'Anderes Profil','official-level':'Eingebautes Level · nur Live-Anzeige','untracked':'Kein passendes Training','ambiguous-startpos':'StartPos-ID ist mehreren Leveln zugeordnet','paused':'Training pausiert/archiviert','completed-training':'Training abgeschlossen','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','eligible':'Buchbar','awaiting-verification':'Nur Diagnose','ledger-error':'Buchungsnachweis ungültig'};
   function readProfiles(){
     try {
       const db=JSON.parse(localStorage.getItem('gdprofiles')||'null');
@@ -139,21 +140,22 @@ if (typeof document !== 'undefined') {
     connectionStatus=message;
     if(el('state').textContent!==message)el('state').textContent=message;
     if(!message.startsWith('Verbunden'))syncState.textContent='Trainings-Sync: '+message;
-    host?.live?.(window,message,snapshot,booking,last);
+    host?.live?.(window,message,trainingLiveSnapshot(snapshot),booking,last);
   }
   const display = s => {
     latest=s;
     const planned=decisions(s);
-    el('level').textContent = s.active ? 'Level #'+s.levelId : 'Kein aktives Level';
-    el('detail').textContent = s.active ? (s.practice?'Practice':'Classic')+(s.startPos?' · StartPos':'') : 'GD verbunden';
+    const target=startPosTarget(s.levelId);
+    el('level').textContent = s.active ? (target!=null?'StartPos #'+s.levelId+' → Training #'+target:'Level #'+s.levelId) : 'Kein aktives Level';
+    el('detail').textContent = s.active ? (s.practice?'Practice':'Classic')+(s.startPos||target!=null?' · StartPos':'') : 'GD verbunden';
     el('progress').value = s.active?s.percent:0;
     el('percent').textContent = s.active?s.percent.toFixed(2)+' %':'–';
     el('integrity').textContent = 'Eclipse/GD: '+report(s)+(s.eclipseVersion?' · Eclipse: '+(s.eclipseVersion==='not-loaded'?'nicht geladen':s.eclipseVersion):' · Eclipse-Version nicht übermittelt')+(s.connectVersion?' · Connect: '+s.connectVersion:'');
     el('history').textContent = s.historySaved===true ? 'Lokale Historie: gespeichert · '+s.runs.length+' / 500' : s.historySaved===false?'Lokale Historie: Speicherfehler – GD-Log prüfen':'Ältere Mod-Version · nur RAM';
-    el('runs').textContent = planned.slice().reverse().map(({run:r,decision:d})=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r)+' · '+(labels[d.state]||'Ungeprüft')).join('\n')||'–';
+    el('runs').textContent = planned.slice().reverse().map(({run:r,decision:d})=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+(startPosTarget(r.levelId)!=null?' → #'+startPosTarget(r.levelId):'')+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r)+' · '+(labels[d.state]||'Ungeprüft')).join('\n')||'–';
     const last=planned.findLast(({run})=>run.end==='death'||run.end==='complete');
     updateConnection(connectionStatus,s,last&&{
-      range:(last.run.startPos?'StartPos · ':last.run.practice?'Practice · ':'Normal · ')+last.run.from.toLocaleString('de-DE',{maximumFractionDigits:1})+'–'+
+      range:(last.run.startPos||startPosTarget(last.run.levelId)!=null?'StartPos · ':last.run.practice?'Practice · ':'Normal · ')+last.run.from.toLocaleString('de-DE',{maximumFractionDigits:1})+'–'+
         last.run.to.toLocaleString('de-DE',{maximumFractionDigits:1})+' %',
       result:['assisted','unknown'].includes(last.decision.state)?report(last.run):(labels[last.decision.state]||'Ungeprüft')
     });
@@ -224,8 +226,8 @@ if (typeof document !== 'undefined') {
       const timeout=setTimeout(()=>abort.abort(),3000);
       try {
         // Embedded host is authoritative. Standalone preview may explicitly select a saved profile.
-        const ids=supportsTrainingContext?normalizeTrainingIds(typeof host?.trainingContext==='function'
-          ?host.trainingContext(window):trainingIdsForProfile(readProfiles()[el('profile').value])):null;
+        const ids=supportsTrainingContext?expandTrainingIds(normalizeTrainingIds(typeof host?.trainingContext==='function'
+          ?host.trainingContext(window):trainingIdsForProfile(readProfiles()[el('profile').value]))):null;
         const query=ids!==null?'?training='+ids.join(','):'';
         const response=await fetch('http://127.0.0.1:28491/v1/snapshot'+query,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:abort.signal,credentials:'omit',redirect:'error',targetAddressSpace:'loopback'});
         if(current!==generation)return;

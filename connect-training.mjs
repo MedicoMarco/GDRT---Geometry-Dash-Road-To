@@ -1,4 +1,5 @@
 // Match an observed run to an existing training project.
+import {resolveStartPosRun} from './connect-startpos.mjs';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 export function planRun(run, profile, projects, owners) {
   if(!profile || typeof profile.id!=='string' || !profile.id) return {state:'no-profile'};
@@ -10,6 +11,8 @@ export function planRun(run, profile, projects, owners) {
   if(own(owners,run.uid))return {state:owners[run.uid]===profile.id?'duplicate':'other-profile'};
   // The built-in GD level IDs can collide with GDRT's catalog aliases.
   if(run.levelId<=22)return {state:'official-level'};
+  run=resolveStartPosRun(run);
+  if(!run)return {state:'ambiguous-startpos'};
   const key='g'+run.levelId, project=own(projects,key)?projects[key]:null;
   if(!project || project.key!==key)return {state:'untracked'};
   if(project.paused||project.arch)return {state:'paused'};
