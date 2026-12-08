@@ -97,6 +97,8 @@ export function mergeLedgers(backup,current){
 }
 export function adjustTrainingGoals(project,attempts,paid={}){
   if(!project||project.paused||project.arch||!Array.isArray(project.tasks)||!Array.isArray(project.runs))return 0;
+  // New plans adapt section lengths, not learning repetition requirements.
+  if(project.planV===4)return 0;
   let changed=0;
   const levelId=Number(project.key?.slice(1)),seen=new Set();
   if(!/^g[0-9]+$/.test(project.key)||levelId<=22)return 0;

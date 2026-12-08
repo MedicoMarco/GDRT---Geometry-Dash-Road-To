@@ -9,7 +9,7 @@ const timestamp=Math.floor(Date.now()/1000)-30;
 const task=(id,a,b)=>({id,m:'learn',a,b,n:1,s:'open',st:1,desc:id,custom:true,paid:0});
 const profile=(id,name)=>({id,name,train:{cur:'g10109',paid:{},projects:{
   g10109:{v:2,key:'g10109',n:'demon park',d:10,created:(timestamp-100)*1000,
-    mode:'learn',planV:3,marks:[],hard:[],runs:[],tasks:[task('first',0,10),task('second',20,40)]}
+    mode:'learn',planV:4,marks:[],hard:[],runs:[],tasks:[task('first',0,10),task('second',20,40)]}
 }}});
 const initial={v:2,profiles:{p1:profile('p1','Erstes Profil'),p2:profile('p2','Zweites Profil')}};
 const uid=digit=>digit.repeat(32);
@@ -23,7 +23,7 @@ async function serveWebsite(t){
   const files=new Map([['index.html','text/html'],['connect-preview.html','text/html'],
     ['connect-preview.mjs','text/javascript'],['connect-receipts.mjs','text/javascript'],
     ['connect-training.mjs','text/javascript'],['connect-pairing.mjs','text/javascript'],
-    ['training-performance.mjs','text/javascript']]);
+    ['training-performance.mjs','text/javascript'],['training-sections.mjs','text/javascript']]);
   const server=createServer(async (req,res)=>{
     const file=req.url.slice(1)||'index.html';
     const type=files.get(file);
@@ -254,12 +254,11 @@ test('preview and adopt level-specific learning goals on mobile, then reload the
 
   const preview=page.locator('#learningPlanPreview');
   await preview.locator('summary').click();
-  await preview.getByText('Anlauf zum Drop (manueller Marker) · Drop',{exact:true}).waitFor();
-  await preview.getByText(/Schwachstelle 60–65 % · 8\/8 Tode/).waitFor();
+  await preview.getByText(/Abschnitt 1 lernen/).waitFor();
   await preview.getByRole('button',{name:'Lernplan übernehmen'}).click();
   const after=await saved(),goals=after.train.projects.g10109.tasks;
-  assert.ok(goals.some(g=>g.a===12&&g.b===27&&g.autoBase===1));
-  assert.ok(goals.some(g=>g.a===55&&g.b===70&&g.autoBase===1));
+  assert.ok(goals.filter(g=>!g.custom).every(g=>g.b-g.a>=6&&g.b-g.a<=18&&g.n===1));
+  assert.equal(goals.filter(g=>!g.custom).reduce((n,g)=>n+g.b-g.a,0),100);
   assert.ok(!goals.some(g=>g.id===untouched.id));
   assert.deepEqual(goals.filter(g=>g.custom).map(g=>g.id),['first','second']);
   assert.equal(after.train.projects.g10109.lpDone||0,0);
@@ -277,8 +276,8 @@ test('preview and adopt level-specific learning goals on mobile, then reload the
   await page.locator('#trAdd li').filter({hasText:'The Nightmare'}).first().click();
   await page.locator('#sectionAnalysis').getByText(/Prozentbasierte Aufteilung/).waitFor();
   const fresh=(await saved()).train.projects.g13519;
-  assert.ok(fresh.tasks.every(g=>g.b-g.a>=10&&g.b-g.a<=25));
-  assert.ok(fresh.tasks.every(g=>g.desc==='Abschnitt lernen'));
+  assert.ok(fresh.tasks.every(g=>g.b-g.a>=6&&g.b-g.a<=18));
+  assert.ok(fresh.tasks.every(g=>/^Abschnitt \d+ lernen$/.test(g.desc)));
   assert.deepEqual(errors,[]);
 });
 

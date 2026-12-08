@@ -8,7 +8,8 @@ export function decodeSections(value){
   parts.push({from:p.from,to:p.to,mode:p.mode,speed:p.speed,mini:p.mini,dual:p.dual,gravity:p.gravity,cue:p.cue});end=p.to;
  }
  if(Math.abs(end-100)>1e-5)return null;
- return {objects:value.objects,complex:false,parts};
+ const load=Array.isArray(value.load)&&value.load.length===100&&value.load.every(x=>Number.isFinite(x)&&x>=0.5&&x<=5)?value.load.slice():null;
+ return {objects:value.objects,complex:false,parts,...(load?{load}:{})};
 }
 export function partLabel(p){
  return (p.mini?'Mini ':'')+modeNames[p.mode]+(p.dual?' · Dual':'')+(p.gravity?' · Upside-down':'')+' · '+['1×','0,5×','2×','3×','4×'][p.speed];
