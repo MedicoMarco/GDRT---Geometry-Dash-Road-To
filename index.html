@@ -411,6 +411,21 @@ function normalizedRoadStyle(style){return ["balanced","fast","skill","enjoyment
 function cleanWatchlist(keys){
  return Array.isArray(keys)?[...new Set(keys.filter(k=>typeof k==="string"&&/^g[1-9][0-9]{0,9}$/.test(k)))].slice(0,200):[];
 }
+const ratingFields=["gameplay","difficulty","enjoyment","design"];
+function cleanRatings(input){
+ if(!input||typeof input!=="object"||Array.isArray(input))return {};
+ return Object.fromEntries(Object.entries(input).filter(([k,v])=>/^g[1-9][0-9]{0,9}$/.test(k)&&v&&typeof v==="object"&&Number.isSafeInteger(v.at)&&v.at>0&&v.at<=8640000000000000)
+ .sort((a,b)=>b[1].at-a[1].at||a[0].localeCompare(b[0])).slice(0,2000)
+ .map(([k,v])=>[k,{at:v.at,...Object.fromEntries(ratingFields.map(field=>[field,Number.isInteger(v[field])&&v[field]>=1&&v[field]<=10?v[field]:null]))}]));
+}
+function mergeRatings(current,incoming){
+ const a=cleanRatings(current),b=cleanRatings(incoming);
+ for(const [key,value] of Object.entries(b))if(!a[key]||value.at>a[key].at)a[key]=value;
+ return cleanRatings(a);
+}
+function personalEnjoyment(level,rating){
+ return Number.isInteger(rating?.enjoyment)&&rating.enjoyment>=1&&rating.enjoyment<=10?rating.enjoyment:level.e;
+}
 function discoveryRank(levels,{base=null,target=null,focus=[],limit=3}={}){
  const lo=base===null?-Infinity:base-.25,hi=base===null?Infinity:base+3.5;
  const ideal=base===null?null:base+1.35;
@@ -482,7 +497,7 @@ function gen(a,b,wish,ex,measured={}){
   if(remaining.length>=left)pool=pool.filter(l=>remaining.includes(l));
   if(!pool.length)break;
   const nextWish=remaining.slice().sort((x,y)=>x.d-y.d)[0];if(nextWish)pool=pool.filter(l=>l.d<=nextWish.d||l===nextWish);
-  const scored=pool.map(l=>{const xp=gdrtSkillXP(l);let training=0;for(const name of targets){const gain=xp[name]||0,current=projected[name]||0,base=progress[name]?.xp||0;training+=gain*weight(name)/(1+(current-base)/6)}return{l,score:-Math.abs(l.d-ideal)*1.4-Math.max(0,l.d-previous.d-gap/(n+1)*1.8)*policy.pen+training*1.8*policy.skill+(Number.isFinite(l.e)?(l.e-5)*policy.enjoy:0)+(wanted.includes(l)?8:0)-Math.min(3,HC(l))*.7+NV(l)}}).sort((x,y)=>y.score-x.score||x.l.d-y.l.d);
+  const scored=pool.map(l=>{const xp=gdrtSkillXP(l);let training=0;for(const name of targets){const gain=xp[name]||0,current=projected[name]||0,base=progress[name]?.xp||0;training+=gain*weight(name)/(1+(current-base)/6)}return{l,score:-Math.abs(l.d-ideal)*1.4-Math.max(0,l.d-previous.d-gap/(n+1)*1.8)*policy.pen+training*1.8*policy.skill+(Number.isFinite(personalEnjoyment(l,levelRating(l)))?(personalEnjoyment(l,levelRating(l))-5)*policy.enjoy:0)+(wanted.includes(l)?8:0)-Math.min(3,HC(l))*.7+NV(l)}}).sort((x,y)=>y.score-x.score||x.l.d-y.l.d);
   if(!scored.length)break;const chosen=scored[0].l;path.push(chosen);for(const[name,v]of Object.entries(gdrtSkillXP(chosen)))projected[name]=(projected[name]||0)+v;previous=chosen;
  }
  if(weak.length)notes.push(`Trainingsfokus: ${weak.join(', ')}. Niedrige Skilllevel erhalten mehr passende Zwischenlevel mit echten XP.`);
@@ -504,6 +519,7 @@ $("out").addEventListener("change",e=>{const c=e.target.dataset.c;if(c!=null){co
 $("out").addEventListener("click",e=>{const d=e.target.closest("[data-d]");if(d)detail(L[d.dataset.d])});
 function detail(l){const q=encodeURIComponent(l.n+" Geometry Dash");$("dlg").innerHTML=`<div style="aspect-ratio:260/150;max-height:240px;overflow:hidden;position:relative">${cover(l,2)}${thumb(l)}</div><div style="padding:16px"><h3 style="margin:0 0 6px">${esc(l.n)} ${badge(l)}</h3>
  ${profileHtml(l)}
+ ${l.gid?levelRatingHtml(l):""}
  ${l.gid?`<button class="lk" data-watch-level="${l.id}" aria-pressed="${watchlistHas(l)}">${watchlistHas(l)?"★ Von Wunschliste entfernen":"☆ Für später merken"}</button>`:""}
  <p class="note">Song: ${esc(l.song||"unbekannt")} · Dauer: ${l.len?Math.floor(l.len/60)+":"+String(l.len%60).padStart(2,"0"):"unbekannt"} · Enjoyment: ${l.e!=null?Number(l.e).toFixed(2):"unbekannt"} · Level-ID: ${l.gid||"unbekannt"} · Demon-Difficulty: ${clsOf(l)||"unbekannt"} · Downloads: ${l.dl!=null?l.dl.toLocaleString("de-DE"):"unbekannt"} · Objekte: ${l.ob?l.ob.toLocaleString("de-DE"):"unbekannt"} · Ersteller: ${esc(l.cr||"unbekannt")}.</p>
  <div class="row"><a class="lk" target="_blank" rel="noopener" href="${esc(l.vid||"https://www.youtube.com/results?search_query="+q)}">${l.vid?"Verifikation ansehen":"Gameplay auf YouTube suchen"}</a><a class="lk" target="_blank" rel="noopener" href="https://gdladder.com/">GDDL öffnen</a><button class="lk" onclick="dlg.close();startTraining(L[${l.id}])">Training starten</button><button class="lk" onclick="dlg.close();askDone(L[${l.id}])">Als geschafft eintragen</button><button class="lk" onclick="dlg.close()">Schließen</button></div></div>`;$("dlg").showModal()}
@@ -1030,7 +1046,7 @@ async function importP(txt,mode){let o;try{o=JSON.parse(txt)}catch(e){return"Kei
  const heldHardest=mode==="replace"?q.hard:P.hard;
  if(mode=="replace"){const id=P.id,nm=String(q.name||P.name).slice(0,40);Object.keys(P).forEach(k=>delete P[k]);Object.assign(P,mkP(id,nm),{done,xpLog:xl,skills:sk,skillAwards,ach:ac,hist:hi,paid:Object.fromEntries(Object.keys(done).map(k=>[k,1])),hardUps:+q.hardUps||0,roads:+q.roads||0,train:tr,set:Object.assign({weak:true,qOff:0},set),routes:rts,quests:qq});applyRoad(o.road)}
  else{P.skillAwards=P.skillAwards||{};for(const[k,v]of Object.entries(skillAwards)){P.skillAwards[k]={...v,...P.skillAwards[k]}}const seen=new Set(P.xpLog.map(x=>x.t+x.why));for(const[k,v]of Object.entries(done))if(!findDone(byKey(k)||{n:v.n,gid:null})&&!P.done[k]){P.done[k]=v;P.paid[k]=1}
-  xl.forEach(x=>{if(!seen.has(x.t+x.why))P.xpLog.push(x)});for(const k in sk)if(P.skills[k]==null)P.skills[k]=sk[k];for(const k in ac)if(!P.ach[k])P.ach[k]=ac[k];for(const k in hi)P.hist[k]=Math.max(P.hist[k]||0,hi[k]);P.hardUps=Math.max(P.hardUps,+q.hardUps||0);P.roads=Math.max(P.roads,+q.roads||0);for(const k in tr.projects)if(!P.train.projects[k])P.train.projects[k]=tr.projects[k];Object.assign(P.train.paid,tr.paid);P.routes=[...P.routes,...rts].slice(-50);{const Q=qInit();Object.keys(qq.stats).forEach(k=>{if(typeof qq.stats[k]=="number")Q.stats[k]=Math.max(Q.stats[k]||0,qq.stats[k])});Q.hist=[...Q.hist,...qq.hist].slice(-200);Q.chainDone=[...new Set([...Q.chainDone,...qq.chainDone])]}P.set.watchlist=cleanWatchlist([...cleanWatchlist(P.set.watchlist),...cleanWatchlist(set.watchlist)]);Object.keys(set).forEach(k=>{if(P.set[k]==null)P.set[k]=set[k]})}
+  xl.forEach(x=>{if(!seen.has(x.t+x.why))P.xpLog.push(x)});for(const k in sk)if(P.skills[k]==null)P.skills[k]=sk[k];for(const k in ac)if(!P.ach[k])P.ach[k]=ac[k];for(const k in hi)P.hist[k]=Math.max(P.hist[k]||0,hi[k]);P.hardUps=Math.max(P.hardUps,+q.hardUps||0);P.roads=Math.max(P.roads,+q.roads||0);for(const k in tr.projects)if(!P.train.projects[k])P.train.projects[k]=tr.projects[k];Object.assign(P.train.paid,tr.paid);P.routes=[...P.routes,...rts].slice(-50);{const Q=qInit();Object.keys(qq.stats).forEach(k=>{if(typeof qq.stats[k]=="number")Q.stats[k]=Math.max(Q.stats[k]||0,qq.stats[k])});Q.hist=[...Q.hist,...qq.hist].slice(-200);Q.chainDone=[...new Set([...Q.chainDone,...qq.chainDone])]}P.set.watchlist=cleanWatchlist([...cleanWatchlist(P.set.watchlist),...cleanWatchlist(set.watchlist)]);P.set.levelRatings=mergeRatings(P.set.levelRatings,set.levelRatings);Object.keys(set).forEach(k=>{if(P.set[k]==null)P.set[k]=set[k]})}
  if(records)P.connectRecords=records;
  P.hard=P.set.hardLock&&Object.hasOwn(P.done,heldHardest)?heldHardest:Object.entries(P.done).sort((x,y)=>y[1].d-x[1].d).map(x=>x[0])[0]||null;gdrtSyncProgress();persist();return null}
 function renderSet(){const ps=Object.values(DB.profiles);
@@ -1405,6 +1421,24 @@ function dashboardChart({name,points}){
  ${points.map((p,i)=>`<button class="home-dot" type="button" style="left:${position(i)}%;top:${100-p.value}%" data-home-day="${esc(p.key)}" data-home-value="${p.value}" aria-pressed="${p.key===selected.key}" title="${esc(p.key)} · ${perfFormat(p.value)}" aria-label="${esc(p.key)}: ${perfFormat(p.value)}"></button>`).join("")}</div></div>
  <div class="home-chart-footer"><span>${points.length} ${points.length===1?"Trainingstag":"Trainingstage"}</span><output id="dashboardPoint" aria-live="polite">${esc(selected.key)} · <b>${perfFormat(selected.value)}</b></output></div>`;
 }
+function levelRating(l){return P.set.levelRatings?.[lk(l)]||null}
+function levelRatingHtml(l){
+ const rating=levelRating(l)||{};
+ const labels={gameplay:"Gameplay",difficulty:"Empfundene Schwierigkeit",enjoyment:"Spielspaß",design:"Design"};
+ return `<form id="personalRating" data-level="${l.id}" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><b>Deine Levelbewertung</b><p class="note">Persönlich · 1 = niedrig, 10 = hoch. Schwierigkeit ist deine Einschätzung, kein GDDL-Tier. Keine XP.</p><div class="g">${ratingFields.map(field=>`<div><label for="rating-${field}">${labels[field]}</label><select class="inp" id="rating-${field}" name="${field}"><option value="">Nicht bewertet</option>${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${rating[field]===i+1?"selected":""}>${i+1}/10</option>`).join("")}</select></div>`).join("")}</div><button type="submit" class="lk" style="margin-top:8px">Bewertung speichern</button><span class="note" role="status" id="ratingStatus"></span></form>`;
+}
+$("dlg").addEventListener("submit",event=>{
+ const form=event.target;if(form.id!=="personalRating")return;event.preventDefault();
+ const l=L[Number(form.dataset.level)];if(!l?.gid)return;
+ const old=P.set.levelRatings,ratings=cleanRatings(old),key=lk(l);
+ const rating=Object.fromEntries(ratingFields.map(field=>{const value=Number(form.elements.namedItem(field).value);return [field,Number.isInteger(value)&&value>=1&&value<=10?value:null]}));
+ if(!ratings[key]&&ratingFields.every(field=>rating[field]===null))return;
+ ratings[key]={...rating,at:Math.max(Date.now(),Math.min(8639999999999999,ratings[key]?.at||0)+1)};
+ P.set.levelRatings=cleanRatings(ratings);
+ if(!persist()){P.set.levelRatings=old;return}
+ $("ratingStatus").textContent=ratingFields.every(field=>rating[field]===null)?" · Bewertung entfernt":" · Gespeichert";
+ if(!$("home").classList.contains("hid"))renderDashboard();
+});
 function watchlistHas(l){return cleanWatchlist(P.set.watchlist).includes(lk(l));}
 function toggleWatchlist(l){
  if(!l?.gid)return false;
@@ -1424,12 +1458,15 @@ function dashboardDiscovery(){
   (gdrtWeakness(b,progress)*(measured[b]==null?1:2-measured[b]))-(gdrtWeakness(a,progress)*(measured[a]==null?1:2-measured[a]))).slice(0,3);
  const marked=cleanWatchlist(P.set.watchlist),markedSet=new Set(marked);
  const excluded=new Set([...(S.ex||[]),...(S.route?.path||[]),...Object.keys(TR().projects).map(k=>byKey(k)?.id)]);
- const candidates=L.filter(l=>l.gid&&(l.v||l.r)&&!excluded.has(l.id)&&!isDone(l)&&!markedSet.has(lk(l))&&l!==target&&(!hardest?clsOf(l)==="easy":l.d>=hardest.d-.25&&l.d<=hardest.d+3.5)).map(l=>({id:l.id,d:l.d,e:l.e,skills:gdrtTargets(l)}));
+ const candidates=L.filter(l=>l.gid&&(l.v||l.r)&&!excluded.has(l.id)&&!isDone(l)&&!markedSet.has(lk(l))&&l!==target&&(!hardest?clsOf(l)==="easy":l.d>=hardest.d-.25&&l.d<=hardest.d+3.5)).map(l=>({id:l.id,d:l.d,e:personalEnjoyment(l,levelRating(l)),personal:Number.isInteger(levelRating(l)?.enjoyment),skills:gdrtTargets(l)}));
  const recs=discoveryRank(candidates,{base:hardest?.d??null,target:target?.d??null,focus});
  const entry=(l,reason,remove=false)=>`<div class="row" style="align-items:center;margin:10px 0;gap:8px"><div style="min-width:0;flex:1"><b>${esc(l.n)}</b> ${badge(l)}<p class="note" style="margin:3px 0">${esc(reason)}</p></div><button class="lk" data-discover-detail="${l.id}">Details</button><button class="lk" data-discover-watch="${l.id}">${remove?"Entfernen":"Merken"}</button></div>`;
  const available=marked.map(k=>byKey(k)).filter(Boolean);
- return `<article class="home-panel" style="grid-column:1/-1">${homeTitle("target","Level-Empfehlungen")}<p class="home-muted">${hardest?"Ausgehend von "+esc(hardest.n)+".":"Noch kein Hardest: Einstieg mit Easy Demons."} ${focus.length?"Trainingsfokus: "+focus.map(esc).join(", ")+".":""} Vorschläge nutzen Katalogdaten; fehlende Skilldaten werden nicht erfunden.</p>${recs.map(r=>entry(L[r.id],(r.matched.length?"Passende Skills: "+r.matched.join(", "):"Passende Schwierigkeit")+(Number.isFinite(r.e)?" · Enjoyment "+r.e.toFixed(1):""))).join("")||'<p class="note">Keine passenden neuen Level im aktuellen Bereich.</p>'}</article>
- <article class="home-panel" style="grid-column:1/-1">${homeTitle("target","Deine Wunschliste")}<p class="home-muted">Profilbezogen und unabhängig von deiner Road · ${marked.length}/200 Level</p>${available.map(l=>entry(l,isDone(l)?"Bereits geschafft":"Für später gespeichert",true)).join("")||'<p class="note">Merke Level in den Details oder direkt in den Empfehlungen.</p>'}${marked.length>available.length?'<p class="note">Einige gespeicherte IDs sind im aktuellen Katalog nicht verfügbar.</p>':""}</article>`;
+ const rated=Object.entries(cleanRatings(P.set.levelRatings)).filter(([,v])=>ratingFields.some(field=>v[field]!==null));
+ const recent=rated.slice(0,5).map(([k,v])=>({l:byKey(k),v})).filter(x=>x.l);
+ const reviewPanel=`<article class="home-panel" style="grid-column:1/-1">${homeTitle("target","Deine Levelbewertungen")}<p class="home-muted">${rated.length} bewertete Level · persönliche Spielspaßwerte haben Vorrang vor öffentlichen Enjoyment-Werten.</p>${recent.map(({l,v})=>`<div class="row" style="margin:8px 0"><div style="flex:1"><b>${esc(l.n)}</b><p class="note">${[["Gameplay",v.gameplay],["Schwierigkeit",v.difficulty],["Spielspaß",v.enjoyment],["Design",v.design]].filter(([,n])=>n!==null).map(([label,n])=>label+" "+n+"/10").join(" · ")}</p></div><button class="lk" data-discover-detail="${l.id}">Bearbeiten</button></div>`).join("")||'<p class="note">Bewerte Level über ihre Details.</p>'}</article>`;
+ return `<article class="home-panel" style="grid-column:1/-1">${homeTitle("target","Level-Empfehlungen")}<p class="home-muted">${hardest?"Ausgehend von "+esc(hardest.n)+".":"Noch kein Hardest: Einstieg mit Easy Demons."} ${focus.length?"Trainingsfokus: "+focus.map(esc).join(", ")+".":""} Vorschläge nutzen Katalogdaten; fehlende Skilldaten werden nicht erfunden.</p>${recs.map(r=>entry(L[r.id],(r.matched.length?"Passende Skills: "+r.matched.join(", "):"Passende Schwierigkeit")+(Number.isFinite(r.e)?(r.personal?" · Dein Spielspaß ":" · Enjoyment ")+r.e.toFixed(1):""))).join("")||'<p class="note">Keine passenden neuen Level im aktuellen Bereich.</p>'}</article>
+ <article class="home-panel" style="grid-column:1/-1">${homeTitle("target","Deine Wunschliste")}<p class="home-muted">Profilbezogen und unabhängig von deiner Road · ${marked.length}/200 Level</p>${available.map(l=>entry(l,isDone(l)?"Bereits geschafft":"Für später gespeichert",true)).join("")||'<p class="note">Merke Level in den Details oder direkt in den Empfehlungen.</p>'}${marked.length>available.length?'<p class="note">Einige gespeicherte IDs sind im aktuellen Katalog nicht verfügbar.</p>':""}</article>${reviewPanel}`;
 }
 function renderDashboard(){
  $("dashboardProfile").textContent=P.name;
@@ -1745,7 +1782,7 @@ drawSel();
 
 
 function roadOut(){const k=i=>i!=null&&L[i]?lk(L[i]):null;return{a:k(S.a),b:k(S.b),wish:S.wish.map(k).filter(Boolean),ex:S.ex.map(k).filter(Boolean),step:S.step,nov:S.nov,roadStyle:normalizedRoadStyle(S.roadStyle),route:S.route&&S.route.path?{path:S.route.path.map(k).filter(Boolean),rej:(S.route.rej||[]).map(k).filter(Boolean),fin:S.route.fin?1:0,at:S.route.at||0,style:normalizedRoadStyle(S.route.style)}:null}}
-function sanSet(s){return s&&typeof s=="object"?{watchlist:cleanWatchlist(s.watchlist),weak:s.weak!==false,autoLevelClear:s.autoLevelClear!==false,hardLock:s.hardLock===true,achOpen:!!s.achOpen,qOff:[-1,0,1].includes(+s.qOff)?+s.qOff:0,qSkill:s.qSkill!==false,fx:s.fx!==false,sound:!!s.sound,qHc:["easy","medium","hard","insane","extreme"].includes(s.qHc)?s.qHc:null,qBase:typeof s.qBase=="string"&&s.qBase?s.qBase.slice(0,60):null}:{}}
+function sanSet(s){return s&&typeof s=="object"?{watchlist:cleanWatchlist(s.watchlist),levelRatings:cleanRatings(s.levelRatings),weak:s.weak!==false,autoLevelClear:s.autoLevelClear!==false,hardLock:s.hardLock===true,achOpen:!!s.achOpen,qOff:[-1,0,1].includes(+s.qOff)?+s.qOff:0,qSkill:s.qSkill!==false,fx:s.fx!==false,sound:!!s.sound,qHc:["easy","medium","hard","insane","extreme"].includes(s.qHc)?s.qHc:null,qBase:typeof s.qBase=="string"&&s.qBase?s.qBase.slice(0,60):null}:{}}
 function sanQuests(x){const o={ver:0,daily:{key:null,list:[]},weekly:{key:null,list:[]},special:{key:null,list:[]},chain:null,hist:[],used:[],tmpl:[],chainDone:[],chainWeek:null,sx:{pts:{}},skW:{wk:null,g:{}},skLog:[],stats:{daily:0,weekly:0,special:0,chain:0,challenge:0,skill:0,cond:0,nopractice:0,weeklyDemon:0,total:0,streak:0,best:0,lastDay:null,types:{}}};if(!x||typeof x!="object")return o;
  const n=(v,a,b,d)=>{v=parseFloat(v);return isNaN(v)?d:clp(v,a,b)},t=(v,m)=>String(v==null?"":v).slice(0,m),SK=["open","done","locked","expired"],has=(ob,k)=>Object.prototype.hasOwnProperty.call(ob,k);
  const sg=g=>{g=g&&typeof g=="object"?g:{};const ty=typeof g.t=="string"&&has(GT,g.t)?g.t:"beat",r={t:ty};
