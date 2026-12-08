@@ -451,7 +451,7 @@ test('dashboard opens first, shows profile progress, and works with the mobile n
   await page.getByRole('link',{name:'GDRT Startseite'}).click();
   await page.getByRole('button',{name:'Training öffnen'}).click();
   await page.locator('#trainingGoals').getByRole('button',{name:'Ziel bearbeiten'}).first().waitFor();
-  assert.equal(await page.evaluate(()=>document.querySelector('#trainingGoals').offsetTop<document.querySelector('#sectionAnalysis').offsetTop),true);
+  assert.equal(await page.evaluate(()=>document.querySelector('#trainingGoals').offsetTop<document.querySelector('#sectionAnalysisDetails').offsetTop),true);
   assert.deepEqual(errors,[]);
 
   const desktop=await browser.newPage({viewport:{width:1366,height:900},colorScheme:'light'});
