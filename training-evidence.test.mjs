@@ -38,7 +38,7 @@ test('randomized route and transition coverage',()=>{
  }
 });
 const source2=[clamp,count,planner,html.match(/^function addT.*$/m)[0],html.slice(html.indexOf('function genCons('),html.indexOf('function gdrtMigrateTraining(')),html.slice(html.indexOf('function evalTasks('),html.indexOf('function bonus(')),html.slice(html.indexOf('function phase('),html.indexOf('// Erfolgreichen Run eintragen')),html.slice(html.indexOf('function applyTrainingRun('),html.indexOf('const findProj='))].join('\n');
-const api=new Function('const uid=()=>Math.random().toString(36),payTask=()=>0,bonus=()=>{},red=()=>false;const gdrtLearningPlanFor=pr=>gdrtLearningPlan([],[],[],120,[],null,pr.d);\n'+source2+'\nreturn {genCons,normalizeFullClear,finishTrainingProject,applyTrainingRun}')();
+const api=new Function('const payTask=()=>0,bonus=()=>{},red=()=>false;const gdrtLearningPlanFor=pr=>gdrtLearningPlan([],[],[],120,[],null,pr.d);\n'+source2+'\nreturn {genCons,normalizeFullClear,finishTrainingProject,applyTrainingRun}')();
 test('consistency completes before beating the demon',()=>{
  const p={d:18,tasks:[],runs:[],lpDone:1,cpDone:0};api.genCons(p);
  assert.ok(p.tasks.length>0&&p.tasks.every(t=>t.b-t.a<100));
