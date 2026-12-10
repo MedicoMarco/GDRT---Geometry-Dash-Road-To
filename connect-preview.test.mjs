@@ -49,6 +49,7 @@ test('v0.1.6 diagnoses all reported causes without changing booking eligibility'
  assert.match(integrityReport('unknown',decodeReasons(2048)),/nicht verifizierbar/);
  assert.doesNotMatch(integrityReport('unknown',decodeReasons(2048)),/Cheat erkannt/);
  assert.match(integrityReport('assisted',null),/Keine Detaildiagnose/);
+ assert.match(integrityReport('unknown',null),/unbekannter Diagnosecode/);
  assert.match(integrityReport('unknown',decodeReasons(128)),/Eclipse nicht geladen/);
 });
 
