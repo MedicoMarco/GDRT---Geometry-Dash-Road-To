@@ -1194,14 +1194,18 @@ ACH.push(["tr1","🏋️","First Training","Erste Trainingsaufgabe abgeschlossen
 ["runm","🏃","Run Master","5 erfolgreiche Runs über mindestens 50 %",300,()=>[longOk(),5]],
 ["mop","🎓","Master of Practice","Eine komplette Learning Phase abgeschlossen",400,()=>[projs().filter(p=>p.lpDone).length,1]],
 ["fullc","🛡️","Full Control","Learning Phase und Consistency Builder eines Levels abgeschlossen",800,()=>[projs().filter(p=>p.lpDone&&p.cpDone).length,1]]);
-function gdrtLearningPlan(marks,hard,hotspots,seconds,transitions=[],structure=null,difficulty=0){
+function gdrtLearningPlan(marks,hard,hotspots,seconds,transitions=[],structure=null,difficulty=0,observedStarts=[]){
  const w=Array(100).fill(1),hint=Array(101).fill(0);
+ const anchors=[...new Set([...(structure?.startPositions||[]),...observedStarts].filter(x=>Number.isFinite(x)&&x>0&&x<99).map(x=>Math.ceil(x)))].sort((a,b)=>a-b);
+ // StartPos is a preference, not a cut. Starting just before a boundary is
+ // useful; starting after it is less useful. Never force one cut per anchor.
+ const anchorHint=Array.from({length:101},(_,at)=>gdrtAnchorHint(at,anchors));
  const cue=(at,v)=>{at=Math.round(at);if(at>0&&at<100)hint[at]=Math.max(hint[at],v)};
  for(const m of marks)cue(m.at,4);
  for(const h of hard){cue(h.a,3);cue(h.b,3);for(let i=Math.max(0,Math.floor(h.a));i<Math.min(100,Math.ceil(h.b));i++)w[i]+=2.8}
  for(const h of hotspots){cue(h.hotspotFrom,2);cue(h.hotspotTo,2);for(let i=Math.max(0,Math.floor(h.hotspotFrom));i<Math.min(100,Math.ceil(h.hotspotTo));i++)w[i]+=3*Math.min(1,h.deaths/Math.max(1,h.reached))}
  for(const t of transitions)cue(t.at,3);
- for(const sp of structure?.startPositions||[]){const at=Math.ceil(sp);cue(at,2.4);for(let i=at+1;i<=Math.min(99,at+3);i++)cue(i,1.3)}
+ // Actual structural cues and difficult passages keep their own weights.
  if(structure?.parts?.length)for(const p of structure.parts){cue(p.from,(p.cue&1?3:0)+(p.cue&2?2:0)+(p.cue&8?1.4:0));for(let i=Math.max(0,Math.floor(p.from));i<Math.min(100,Math.ceil(p.to));i++)w[i]+=p.dual*.6+p.mini*.25+Math.max(0,p.speed-1)*.15}
  if(structure?.load?.length===100)for(let i=0;i<100;i++)w[i]+=Math.max(0,Math.min(5,structure.load[i])-1);
  const prefix=[0];for(const x of w)prefix.push(prefix.at(-1)+x);
@@ -1210,12 +1214,16 @@ function gdrtLearningPlan(marks,hard,hotspots,seconds,transitions=[],structure=n
  const dp=Array.from({length:pieces+1},()=>Array(101).fill(Infinity)),prev=Array.from({length:pieces+1},()=>Array(101).fill(-1));dp[0][0]=0;
  for(let k=1;k<=pieces;k++)for(let b=6*k;b<=Math.min(100,18*k);b++){
   if(100-b<(pieces-k)*6||100-b>(pieces-k)*18)continue;
-  for(let a=Math.max(0,b-18);a<=b-6;a++){const cost=dp[k-1][a]+(work(a,b)/target-1)**2+.09*((b-a)/(100/pieces)-1)**2-(b===100?0:.48*hint[b]);if(cost<dp[k][b]){dp[k][b]=cost;prev[k][b]=a}}
+  for(let a=Math.max(0,b-18);a<=b-6;a++){const cost=dp[k-1][a]+(work(a,b)/target-1)**2+.09*((b-a)/(100/pieces)-1)**2-(b===100?0:.48*hint[b]+.42*anchorHint[b]);if(cost<dp[k][b]){dp[k][b]=cost;prev[k][b]=a}}
  }
  const points=[100];if(prev[pieces][100]>=0){for(let k=pieces;k>0;k--)points.push(prev[k][points.at(-1)]);points.reverse()}else{points.length=0;for(let i=0;i<=pieces;i++)points.push(Math.round(100*i/pieces))}
  const goals=points.slice(1).map((b,i)=>({a:points[i],b,st:1,desc:"Abschnitt "+(i+1)+" lernen",load:work(points[i],b)/(b-points[i])}));
- const sources=[...(structure?["Level-Geometrie (geschätzt)"]:[]),...(structure?.startPositions?.length?["StartPos-Anker (geschätzt)"]:[]),...(marks.length||hard.length?["Manuelle Marker und schwere Stellen"]:[]),...(hotspots.length?["Connect-Fehlversuche"]:[]),...(transitions.length?["Connect-Gamemodes"]:[])];
- return {points,goals,sources,structure,load:w};
+ const sources=[...(structure?["Level-Geometrie (geschätzt)"]:[]),...(anchors.length?["StartPos-Anker (Orientierung)"]:[]),...(marks.length||hard.length?["Manuelle Marker und schwere Stellen"]:[]),...(hotspots.length?["Connect-Fehlversuche"]:[]),...(transitions.length?["Connect-Gamemodes"]:[])];
+ return {points,goals,sources,structure,load:w,anchors};
+}
+function gdrtAnchorHint(at,anchors=[]){
+ if(at===0||at===100)return 0;
+ let best=0;for(const x of anchors){const delta=at-x;if(delta>=0&&delta<=3)best=Math.max(best,1-delta*.22);else if(delta<0&&delta>=-2)best=Math.max(best,.30+delta*.10)}return best;
 }
 function gdrtConsistencyPlan(plan,difficulty=0){
  const points=plan.points,w=plan.load||Array(100).fill(1),prefix=[0];for(const x of w)prefix.push(prefix.at(-1)+x);
@@ -1223,11 +1231,14 @@ function gdrtConsistencyPlan(plan,difficulty=0){
  const add=(a,b)=>{if(b-a>=12&&b-a<=50&&!options.some(x=>x.a===a&&x.b===b))options.push({a,b,n:2,whole:points.slice(1).filter((end,i)=>points[i]>=a&&end<=b).length})};
  for(let i=0;i+2<points.length;i++)for(let j=i+2;j<points.length;j++){let a=points[i],b=points[j];if(b-a>maxSpan||work(a,b)>budget)break;add(a,b)}
  for(let i=1;i<points.length;i++){let a=Math.max(0,points[i-1]-3),b=Math.min(100,points[i]+3);while(b-a<12){if(a>0)a--;else b++}add(a,b)}
+ // Offer nearby real starting points as alternatives, while keeping the
+ // original candidates so coverage and every transition remain guaranteed.
+ for(const c of [...options])for(const a of plan.anchors||[])if(Math.abs(a-c.a)<=3&&a<c.b&&c.a!==0)add(a,c.b);
  const selected=[],covered=new Set(),linked=new Set(),interior=points.slice(1,-1);
  const cross=(c,p)=>c.a<=p-3&&c.b>=p+3;
  while(covered.size<100||linked.size<interior.length){
   let best=null,score=0;
-  for(const c of options){let gain=0;for(let i=c.a;i<c.b;i++)if(!covered.has(i))gain++;for(const p of interior)if(!linked.has(p)&&cross(c,p))gain+=8;if(!gain)continue;const value=gain+1.5*c.whole-.4*work(c.a,c.b)/budget;if(value>score){best=c;score=value}}
+  for(const c of options){let gain=0;for(let i=c.a;i<c.b;i++)if(!covered.has(i))gain++;for(const p of interior)if(!linked.has(p)&&cross(c,p))gain+=8;if(!gain)continue;const value=gain+1.5*c.whole-.4*work(c.a,c.b)/budget+.85*gdrtAnchorHint(c.a,plan.anchors);if(value>score){best=c;score=value}}
   if(!best)break;selected.push(best);for(let i=best.a;i<best.b;i++)covered.add(i);for(const p of interior)if(cross(best,p))linked.add(p);
  }
  const valid=arr=>Array.from({length:100},(_,i)=>i).every(i=>arr.some(c=>c.a<=i&&i<c.b))&&interior.every(p=>arr.some(c=>cross(c,p)));
@@ -1254,20 +1265,20 @@ function gdrtAdjustReps(pr,attempts){
 }
 function gdrtLearningPlanFor(pr,db=DB){
  const levelId=/^g[0-9]+$/.test(pr.key)?Number(pr.key.slice(1)):0;
- let hotspots=[],transitions=[],modeSegments=[],attempts=[];
+ let hotspots=[],transitions=[],modeSegments=[],attempts=[],startObservations=[];
  if(levelId>22&&gdrtAttemptModule){
   try{
    hotspots=gdrtAttemptModule.trainingHotspots(db,P.id,levelId);
    attempts=gdrtAttemptModule.attemptsFor(db,P.id,levelId);
+   startObservations=gdrtAttemptModule.attemptsFor(db,P.id,levelId,{includeApproximate:true});
    transitions=gdrtAttemptModule.performance.observedTransitions(attempts);
    modeSegments=gdrtAttemptModule.performance.observedModeSegments(attempts);
   }catch{}
  }
  const data=gdrtSectionCache.get(levelId)||pr.sectionData||null;
- const seenStarts=new Map();for(const r of attempts){if(r.startPos&&!r.practice&&r.from>0&&r.from<99){const at=Math.ceil(r.from);seenStarts.set(at,(seenStarts.get(at)||0)+1)}}
- const measured=[...seenStarts].filter(([,n])=>n>=3).map(([at])=>({at,label:"Beobachteter StartPos"}));
- transitions=[...transitions,...measured];
- const plan=gdrtLearningPlan(pr.marks,pr.hard,hotspots,byKey(pr.key)?.len,transitions,data,pr.d);
+ const seenStarts=new Map();for(const r of startObservations){if(r.startPos&&!r.practice&&r.from>0&&r.from<99&&r.timestamp*1000>=pr.created){const at=Math.ceil(r.from);seenStarts.set(at,(seenStarts.get(at)||0)+1)}}
+ const measured=[...seenStarts].filter(([,n])=>n>=3).map(([at])=>at);
+ const plan=gdrtLearningPlan(pr.marks,pr.hard,hotspots,byKey(pr.key)?.len,transitions,data,pr.d,measured);
  return {...plan,hotspots,transitions,modeSegments,attempts};
 }
 const red=(pr,m,a,b)=>pr.tasks.some(t=>t.m==m&&((Math.abs(t.a-a)<=8&&Math.abs(t.b-b)<=8)||(t.a<=a&&t.b>=b&&(b-a)/(t.b-t.a)>.85)||(a<=t.a&&b>=t.b&&(t.b-t.a)/(b-a)>.85)));

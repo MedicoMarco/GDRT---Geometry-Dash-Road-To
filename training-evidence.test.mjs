@@ -65,3 +65,13 @@ test('StartPos anchors complement sparse geometry rather than replace complete c
  const p=plan([],[],[],120,[],{parts:[],startPositions:[17,48,79]},8);
  validate(p,cons(p,8));assert.ok(p.sources.some(s=>s.includes('StartPos')));
 });
+
+test('irregular StartPos anchors remain optional and preserve full coverage',()=>{
+ for(const starts of [[3,21,24,49,89],[1,2,3,4,5,6,7,8,9,10,90,91,92,93,94,95,96,97,98],[31,65],[]]){
+  const p=plan([],[],[],120,[{at:33},{at:62}],{parts:[],startPositions:starts},8,[14.1,70.2]);
+  validate(p,cons(p,8));assert.ok(p.anchors.includes(15)&&p.anchors.includes(71));
+  assert.ok(p.goals.length>=8&&p.goals.length<=12);
+ }
+ const p=plan([],[],[],120,[],{parts:[],startPositions:[1,2,3]},0);
+ assert.ok(!p.points.includes(1)&&!p.points.includes(2)&&!p.points.includes(3));
+});

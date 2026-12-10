@@ -200,3 +200,22 @@ test('observed levels returned only for new durable evidence',()=>{
  assert.deepEqual(result.affectedLevels,[123]);
  assert.equal(prepareBookings(result.draft,'p1',snapshot([run])).state,'unchanged');
 });
+
+
+test('recognized but unverified StartPos attempts populate heatmap without XP or verified records',()=>{
+ const observed={...run,uid:'cccccccccccccccccccccccccccccccc',eligible:false,practice:false,startPos:true,startPosEvidence:true,from:28.2,to:34};
+ const result=prepareBookings(db,'p1',snapshot([observed]),{acceptCompletion:()=>true});
+ assert.equal(result.state,'prepared');
+ assert.equal(result.bookings.length,0);assert.equal(result.completions.length,0);
+ assert.equal(Object.keys(readLedger(result.draft)).length,0);
+ assert.equal(result.draft.profiles.p1.connectRecords,undefined);
+ assert.equal(attemptsFor(result.draft,'p1',123).length,0);
+ const attempts=attemptsFor(result.draft,'p1',123,{includeApproximate:true});
+ assert.equal(attempts.length,1);assert.equal(attempts[0].approximate,true);
+ const bins=deathHeatmap(attempts,5,{mode:'startpos'});
+ assert.equal(bins[6].deaths,1);assert.equal(bins[5].reached,1);
+ assert.match(heatmapHtml(result.draft,'p1',123,'startpos'),/1 ungefähr zugeordnet/);
+ assert.equal(prepareBookings(result.draft,'p1',snapshot([observed])).state,'unchanged');
+ for(const patch of [{reportedIntegrity:'assisted'},{practice:true},{startPos:false},{startPosEvidence:false},{end:'reset'}])
+  assert.equal(prepareBookings(db,'p1',snapshot([{...observed,...patch}])).state,'unchanged');
+});

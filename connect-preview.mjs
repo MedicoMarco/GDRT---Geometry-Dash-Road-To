@@ -79,6 +79,7 @@ export function decodeSnapshot(value) {
       practice:durable?r.practice:null,startPos:durable?r.startPos:null,
       levelId:r.levelId,from:r.from,to:r.to,end:r.end,reportedIntegrity:integrity,integrityReasons:decodeReasons(r.integrityReasons),integrity:'unknown',
       eligible:value.version===3&&r.eligible&&value.historySaved,
+      ...(value.version===3&&value.historySaved&&r.startPosEvidence===true&&r.startPos===true&&r.practice===false&&integrity==='clear'&&['death','complete'].includes(r.end)?{startPosEvidence:true}:{}),
       ...(value.version===3&&r.eligible&&value.historySaved&&validActiveMs(r.activeMs)?{activeMs:r.activeMs}:{}),
       ...(value.version===3&&r.eligible&&value.historySaved&&r.modeTrace?
         {modeTrace:decodeModeTrace(r.modeTrace,r.from,r.to)}:{})};
@@ -95,7 +96,7 @@ if (typeof document !== 'undefined') {
   try {if(window.parent!==window)host=window.parent.gdrtConnect;}catch{}
   let profiles = {}, owners = {}, ledgerError=false;
   const syncState=document.createElement('p');syncState.id='trainingSyncState';syncState.setAttribute('role','status');syncState.textContent='Trainings-Sync: noch nicht verbunden';el('profileState').after(syncState);
-  const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits gebucht','other-profile':'Anderes Profil','official-level':'Eingebautes Level · nur Live-Anzeige','untracked':'Kein passendes Training','ambiguous-startpos':'StartPos-ID ist mehreren Leveln zugeordnet','paused':'Training pausiert/archiviert','completed-training':'Training abgeschlossen','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','eligible':'Buchbar','awaiting-verification':'Nur Diagnose','ledger-error':'Buchungsnachweis ungültig'};
+  const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits gebucht','other-profile':'Anderes Profil','official-level':'Eingebautes Level · nur Live-Anzeige','untracked':'Kein passendes Training','ambiguous-startpos':'StartPos-ID ist mehreren Leveln zugeordnet','paused':'Training pausiert/archiviert','completed-training':'Training abgeschlossen','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','eligible':'Buchbar','awaiting-verification':'Nur Diagnose / Heatmap','ledger-error':'Buchungsnachweis ungültig'};
   function readProfiles(){
     try {
       const db=JSON.parse(localStorage.getItem('gdprofiles')||'null');

@@ -32,13 +32,13 @@ export function readAttempts(db){
   }
   return entries;
 }
-export function attemptsFor(db,profileId,levelId){
-  return Object.entries(readAttempts(db)).filter(([,r])=>r.profileId===profileId&&(levelId==null||r.levelId===levelId))
+export function attemptsFor(db,profileId,levelId,{includeApproximate=false}={}){
+  return Object.entries(readAttempts(db)).filter(([,r])=>r.profileId===profileId&&(levelId==null||r.levelId===levelId)&&(includeApproximate||!r.approximate))
     .map(([uid,r])=>({uid,...r})).sort((a,b)=>a.timestamp-b.timestamp||a.uid.localeCompare(b.uid));
 }
 function observeAttempt(run,p,owners,entries){
-  if(!run||!uidOK(run.uid)||run.eligible!==true||run.reportedIntegrity!=='clear')return null;
-  const r=attemptEvidence(run,p.id);
+  if(!run||!uidOK(run.uid)||run.reportedIntegrity!=='clear'||(run.eligible!==true&&!(run.startPosEvidence===true&&run.startPos===true&&run.practice===false)))return null;
+  const r=attemptEvidence({...run,approximate:run.eligible!==true},p.id);
   if(!validAttempt(r)||own(entries,run.uid)||(own(owners,run.uid)&&owners[run.uid]!==p.id))return null;
   const key='g'+r.levelId,projects=p.train?.projects||{};
   const project=own(projects,key)?projects[key]:null;
@@ -49,6 +49,7 @@ function attemptEvidence(run,profileId){
   const {levelId,timestamp,from,to,end,practice,startPos}=run;
   const modeTrace=!practice&&decodeModeTrace(run.modeTrace,from,to);
   return {profileId,levelId,timestamp,from,to,end,practice,startPos,
+    ...(run.approximate===true&&startPos&&!practice?{approximate:true}:{}),
     ...(modeTrace?{modeTrace}:{}),...(validActiveMs(run.activeMs)?{activeMs:run.activeMs}:{})};
 }
 // Practice checkpoint jumps are not guaranteed contiguous; exclude from these metrics.
@@ -152,7 +153,7 @@ export function prepareBookings(db,profileId,snapshot,{acceptCompletion=()=>fals
     const observed=observeAttempt(run,p,owners,entries)||
       (completion&&canReserve&&!own(entries,run.uid)?attemptEvidence(run,profileId):null);
     if(observed){
-      recordAttempts.push(observed);
+      if(!observed.approximate)recordAttempts.push(observed);
       if(remaining>0){
         entries[run.uid]=observed;remaining--;attemptsAdded++;affectedLevels.add(observed.levelId);
         const latest=latestAttempts.get(observed.levelId);
@@ -177,7 +178,7 @@ export function prepareBookings(db,profileId,snapshot,{acceptCompletion=()=>fals
   let records;
   if(recordAttempts.some(r=>!r.practice)){
     const profile={connectRecords:mergeRecords(p.connectRecords)};
-    if(!p.connectRecords)for(const r of Object.values(entries))if(r.profileId===profileId)updateRecords(profile,r);
+    if(!p.connectRecords)for(const r of Object.values(entries))if(r.profileId===profileId&&!r.approximate)updateRecords(profile,r);
     for(const r of recordAttempts)updateRecords(profile,r);
     if(JSON.stringify(profile.connectRecords)!==JSON.stringify(p.connectRecords))records=profile.connectRecords;
   }
@@ -229,11 +230,12 @@ export function trainingHotspots(db,profileId,levelId){
 }
 
 export function heatmapHtml(db,profileId,levelId,mode="both",{since=0,performance=false}={}){
-  const attempts=attemptsFor(db,profileId,levelId).filter(r=>r.timestamp>=since);
+  const attempts=attemptsFor(db,profileId,levelId,{includeApproximate:true}).filter(r=>r.timestamp>=since);
   const scope=Object.keys(readAttempts(db)).length;
   const panel=(mode,label)=>{
     const bins=deathHeatmap(attempts,5,{mode,minSamples:5});
     const count=attempts.filter(r=>!r.practice&&r.startPos===(mode==='startpos')).length;
+    const approximate=mode==='startpos'?attempts.filter(r=>r.approximate&&!r.practice&&r.startPos).length:0;
     const reliable=bins.filter(b=>b.reliable&&b.deaths>0).sort((a,b)=>b.rate-a.rate||b.reached-a.reached||a.from-b.from).slice(0,3);
     const suggestions=hotspotGoals(bins);
     const suggestedHtml=suggestions.length?'<div style="margin-top:8px"><b>Empfohlene Lernruns</b>'+suggestions.map(g=>`<div class="row"><b>${g.from}–${g.to} %</b><span class="note">Schwachstelle ${g.hotspotFrom}–${g.hotspotTo} % · ${g.deaths}/${g.reached} Tode</span></div>`).join('')+'<p class="note">15-%-Vorschläge mit Vor- und Nachlauf, am Levelrand verschoben. Statistische Schwachstellen, keine erkannten Drops oder Gamemodes. Bestehende Ziele bleiben unverändert.</p></div>':'<p class="note">Noch kein belastbarer Lernrun-Vorschlag (mind. 8 Beobachtungen, 3 Tode und konservative Fehlerrate).</p>';
@@ -243,7 +245,7 @@ export function heatmapHtml(db,profileId,levelId,mode="both",{since=0,performanc
       const desc=b.from+'–'+b.to+' %: '+b.deaths+' Tode / '+b.reached+' erreicht · '+rate+(b.reached&&!b.reliable?' · kleine Stichprobe':'');
       return `<span aria-label="${desc}" title="${desc}" style="display:block;min-width:0;height:26px;border-radius:3px;background:${color(b)};${b.reached&&!b.reliable?'opacity:.65;border:1px dashed currentColor':''}"></span>`;
     }).join('');
-    return `<div style="margin-top:12px"><div class="row"><b>${label}</b><span class="note">${count} beobachtete Attempts</span></div><div style="display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;margin:6px 0" role="group" aria-label="Heatmap ${label}">${cells}</div><div style="display:flex;justify-content:space-between" class="note"><span>0 %</span><span>25 %</span><span>50 %</span><span>75 %</span><span>100 %</span></div><details style="margin-top:8px"><summary class="note">Schwachstellen und Lernrun-Vorschläge${reliable.length?` · ${reliable.length} auffällig`:""}</summary>${reliable.length?`<p class="note" style="margin-bottom:4px">Höchste beobachtete Fehlerquoten (mind. 5 erreichte Attempts):</p>${reliable.map(b=>`<div class="row"><b>${b.from}–${b.to} %</b><span class="note">${b.deaths}/${b.reached} Tode · ${Math.round(b.rate*100)} %</span></div>`).join('')}`:'<p class="note">Noch keine ausreichend belegte Schwachstelle.</p>'}${suggestedHtml}</details><details><summary class="note">Alle Abschnitte und Stichproben</summary><div style="max-height:240px;overflow:auto">${bins.map(b=>`<div class="row"><span>${b.from}–${b.to} %</span><span class="note">${b.deaths}/${b.reached} Tode · ${b.rate===null?'–':Math.round(b.rate*100)+' %'}${b.reached&&!b.reliable?' · vorläufig':''}</span></div>`).join('')}</div></details></div>`;
+    return `<div style="margin-top:12px"><div class="row"><b>${label}</b><span class="note">${count} beobachtete Attempts${approximate?` · ${approximate} ungefähr zugeordnet (ohne XP)`:""}</span></div><div style="display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;margin:6px 0" role="group" aria-label="Heatmap ${label}">${cells}</div><div style="display:flex;justify-content:space-between" class="note"><span>0 %</span><span>25 %</span><span>50 %</span><span>75 %</span><span>100 %</span></div><details style="margin-top:8px"><summary class="note">Schwachstellen und Lernrun-Vorschläge${reliable.length?` · ${reliable.length} auffällig`:""}</summary>${reliable.length?`<p class="note" style="margin-bottom:4px">Höchste beobachtete Fehlerquoten (mind. 5 erreichte Attempts):</p>${reliable.map(b=>`<div class="row"><b>${b.from}–${b.to} %</b><span class="note">${b.deaths}/${b.reached} Tode · ${Math.round(b.rate*100)} %</span></div>`).join('')}`:'<p class="note">Noch keine ausreichend belegte Schwachstelle.</p>'}${suggestedHtml}</details><details><summary class="note">Alle Abschnitte und Stichproben</summary><div style="max-height:240px;overflow:auto">${bins.map(b=>`<div class="row"><span>${b.from}–${b.to} %</span><span class="note">${b.deaths}/${b.reached} Tode · ${b.rate===null?'–':Math.round(b.rate*100)+' %'}${b.reached&&!b.reliable?' · vorläufig':''}</span></div>`).join('')}</div></details></div>`;
   };
-  return `<div class="box" id="${performance?'performanceDeathHeatmap':'deathHeatmap'}" style="margin-bottom:14px"><h3 style="margin-top:0">Death Heatmap</h3><div class="row note" style="gap:8px;flex-wrap:wrap"><span>🟩 niedrig</span><span>🟥 hoch</span><span>Grau: keine Daten</span><span>Gestrichelt: &lt;5 Beobachtungen</span></div><details><summary class="note">Wie wird die Heatmap berechnet?</summary><p class="note">Tode relativ zu erreichten 5-%-Abschnitten. Nur von Connect freigegebene, gespeicherte Versuche; kein vollständiger Attempt-Zähler. Practice mit Checkpoint-Sprüngen wird nicht als durchgehender Run gewertet.</p></details>${scope>=attemptLimit?'<p class="warn">Attempt-Historie voll. Neue Versuche können fehlen; Trainingsbuchungen bleiben unabhängig.</p>':''}${mode==='startpos'?'':panel('normal','Normal Mode')}${mode==='normal'?'':panel('startpos','Startpos')}</div>`;
+  return `<div class="box" id="${performance?'performanceDeathHeatmap':'deathHeatmap'}" style="margin-bottom:14px"><h3 style="margin-top:0">Death Heatmap</h3><div class="row note" style="gap:8px;flex-wrap:wrap"><span>🟩 niedrig</span><span>🟥 hoch</span><span>Grau: keine Daten</span><span>Gestrichelt: &lt;5 Beobachtungen</span></div><details><summary class="note">Wie wird die Heatmap berechnet?</summary><p class="note">Tode relativ zu erreichten 5-%-Abschnitten. Gespeicherte, cheatfreie Versuche; kein vollständiger Attempt-Zähler. Ungefähr zugeordnete StartPos-Kopien sind nur Trainingsbeobachtungen, keine verifizierten Rekorde oder XP-Runs. Practice mit Checkpoint-Sprüngen wird nicht als durchgehender Run gewertet.</p></details>${scope>=attemptLimit?'<p class="warn">Attempt-Historie voll. Neue Versuche können fehlen; Trainingsbuchungen bleiben unabhängig.</p>':''}${mode==='startpos'?'':panel('normal','Normal Mode')}${mode==='normal'?'':panel('startpos','Startpos')}</div>`;
 }
