@@ -26,7 +26,7 @@ async function serveWebsite(t){
     ['connect-startpos.mjs','text/javascript'],
     ['training-performance.mjs','text/javascript'],['training-sections.mjs','text/javascript']]);
   const server=createServer(async (req,res)=>{
-    const file=req.url.slice(1)||'index.html';
+    const file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
     const type=files.get(file);
     if(!type){res.writeHead(404).end();return}
     try{res.writeHead(200,{'Content-Type':type+'; charset=utf-8'}).end(await readFile(new URL(file,import.meta.url)))}
