@@ -7,7 +7,7 @@ import {forgetPairing,loadPairing,savePairing,validPairingCode} from './connect-
 // Versions 1 and 2 provide diagnostics. Eligibility starts with version 3.
 const reasonLabels=['Eclipse: aktiver Cheat','Eclipse: Versuch als Cheat markiert',
   'GD: m_ignoreDamage','GD: m_isIgnoreDamageEnabled','GD: Replay',
-  'GD: Spielgeschwindigkeit abweichend/ungültig','GD: Scheduler nicht verfügbar',
+  'GD: Spielgeschwindigkeit abweichend/ungültig','GD: Scheduler fehlt oder Messwert ungültig',
   'Eclipse nicht geladen','Eclipse-Version nicht unterstützt','Eclipse-API nicht verfügbar',
   'GD: Practice-Modus gewechselt'];
 export function decodeReasons(mask){
