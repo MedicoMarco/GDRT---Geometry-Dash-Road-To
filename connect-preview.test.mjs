@@ -41,9 +41,13 @@ test('v0.1.6 diagnoses all reported causes without changing booking eligibility'
  assert.equal(snapshot.runs[0].eligible,false);
  assert.equal(snapshot.integrity,'unknown');
  assert.equal(decodeSnapshot(durable).integrityReasons,null);
- for(const invalid of [-1,-2,2048,'4',null,undefined,1.2])assert.equal(decodeReasons(invalid),null);
+ for(const invalid of [-1,-2,4096,'4',null,undefined,1.2])assert.equal(decodeReasons(invalid),null);
  assert.deepEqual(decodeReasons(0),[]);
  assert.equal(decodeReasons(2047).length,11);
+ assert.equal(decodeReasons(4095).length,12);
+ assert.deepEqual(decodeReasons(2048),['GD: Interner Statuswert ungültig (nicht verifizierbar)']);
+ assert.match(integrityReport('unknown',decodeReasons(2048)),/nicht verifizierbar/);
+ assert.doesNotMatch(integrityReport('unknown',decodeReasons(2048)),/Cheat erkannt/);
  assert.match(integrityReport('assisted',null),/Keine Detaildiagnose/);
  assert.match(integrityReport('unknown',decodeReasons(128)),/Eclipse nicht geladen/);
 });
