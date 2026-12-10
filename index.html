@@ -1195,31 +1195,62 @@ ACH.push(["tr1","🏋️","First Training","Erste Trainingsaufgabe abgeschlossen
 ["mop","🎓","Master of Practice","Eine komplette Learning Phase abgeschlossen",400,()=>[projs().filter(p=>p.lpDone).length,1]],
 ["fullc","🛡️","Full Control","Learning Phase und Consistency Builder eines Levels abgeschlossen",800,()=>[projs().filter(p=>p.lpDone&&p.cpDone).length,1]]);
 function gdrtLearningPlan(marks,hard,hotspots,seconds,transitions=[],structure=null,difficulty=0,observedStarts=[]){
- const w=Array(100).fill(1),hint=Array(101).fill(0);
+ const w=Array(100).fill(1),hint=Array(101).fill(0),transitionRisk=Array(101).fill(0);
  const anchors=[...new Set([...(structure?.startPositions||[]),...observedStarts].filter(x=>Number.isFinite(x)&&x>0&&x<99).map(x=>Math.ceil(x)))].sort((a,b)=>a-b);
  // StartPos is a preference, not a cut. Starting just before a boundary is
  // useful; starting after it is less useful. Never force one cut per anchor.
  const anchorHint=Array.from({length:101},(_,at)=>gdrtAnchorHint(at,anchors));
  const cue=(at,v)=>{at=Math.round(at);if(at>0&&at<100)hint[at]=Math.max(hint[at],v)};
- for(const m of marks)cue(m.at,4);
+ for(const m of marks){
+  const drop=/drop/i.test(m.label||"");cue(m.at,drop?5:3.6);
+  if(drop)for(let i=Math.max(0,Math.floor(m.at)-3);i<Math.min(100,Math.ceil(m.at)+5);i++)w[i]+=.65;
+ }
  for(const h of hard){cue(h.a,3);cue(h.b,3);for(let i=Math.max(0,Math.floor(h.a));i<Math.min(100,Math.ceil(h.b));i++)w[i]+=2.8}
  for(const h of hotspots){cue(h.hotspotFrom,2);cue(h.hotspotTo,2);for(let i=Math.max(0,Math.floor(h.hotspotFrom));i<Math.min(100,Math.ceil(h.hotspotTo));i++)w[i]+=3*Math.min(1,h.deaths/Math.max(1,h.reached))}
- for(const t of transitions)cue(t.at,3);
+ for(const t of transitions){cue(t.at,3.8);const at=Math.round(t.at);if(at>0&&at<100)transitionRisk[at]=Math.max(transitionRisk[at],1.3);}
  // Actual structural cues and difficult passages keep their own weights.
- if(structure?.parts?.length)for(const p of structure.parts){cue(p.from,(p.cue&1?3:0)+(p.cue&2?2:0)+(p.cue&8?1.4:0));for(let i=Math.max(0,Math.floor(p.from));i<Math.min(100,Math.ceil(p.to));i++)w[i]+=p.dual*.6+p.mini*.25+Math.max(0,p.speed-1)*.15}
- if(structure?.load?.length===100)for(let i=0;i<100;i++)w[i]+=Math.max(0,Math.min(5,structure.load[i])-1);
+ if(structure?.parts?.length)for(const p of structure.parts){
+  const at=Math.round(p.from),duration=p.to-p.from,score=(p.cue&1?3.5:0)+(p.cue&2?1.8:0)+(p.cue&8?2:0)+(p.cue&4?.75:0)+(p.cue&16?.35:0);
+  // Brief portal chains increase transition workload, not the number of cuts.
+  if(at>0&&at<100){cue(at,score*(duration<2?.28:duration<4?.65:1));transitionRisk[at]=Math.max(transitionRisk[at],Math.min(2.4,score*.35));}
+  for(let i=Math.max(0,Math.floor(p.from));i<Math.min(100,Math.ceil(p.to));i++)w[i]+=p.dual*.8+p.mini*.35+Math.max(0,p.speed-1)*.22;
+ }
+ for(let at=1;at<100;at++)if(transitionRisk[at])for(let i=Math.max(0,at-2);i<Math.min(100,at+3);i++)w[i]+=.22*transitionRisk[at];
+ if(structure?.load?.length===100){
+  const density=structure.load.map((x,i)=>Math.max(0,Math.min(5,(structure.load[Math.max(0,i-1)]+2*x+structure.load[Math.min(99,i+1)])/4)-1));
+  for(let i=0;i<100;i++)w[i]+=density[i];
+  for(let i=3;i<97;i++){
+   const left=(density[i-3]+density[i-2]+density[i-1])/3,right=(density[i]+density[i+1]+density[i+2])/3;
+   if(Math.abs(left-right)>.8)cue(i,Math.min(2.5,Math.abs(left-right)*1.25));
+  }
+ }
  const prefix=[0];for(const x of w)prefix.push(prefix.at(-1)+x);
  const work=(a,b)=>prefix[b]-prefix[a],total=prefix[100],variation=w.reduce((s,x)=>s+Math.abs(x-total/100),0)/100;
- const pieces=clp(8+(difficulty>=15?2:difficulty>=8?1:0)+(seconds>160?1:0)+(variation>.7?1:0),8,12),target=total/pieces;
+ const basePieces=clp(8+(difficulty>=15?2:difficulty>=8?1:0)+(seconds>160?1:0)+(variation>.7?1:0),8,12);
+ const usefulAnchors=anchors.filter((a,i)=>a>=6&&a<=94&&(!i||a-anchors[i-1]>=5));
+ const strongBoundaries=hint.filter(v=>v>=3).length;
+ const pieces=clp(basePieces+(usefulAnchors.length>=4&&strongBoundaries>=3?1:0)+(strongBoundaries>=9&&variation>.45?1:0),8,12),target=total/pieces;
  const dp=Array.from({length:pieces+1},()=>Array(101).fill(Infinity)),prev=Array.from({length:pieces+1},()=>Array(101).fill(-1));dp[0][0]=0;
  for(let k=1;k<=pieces;k++)for(let b=6*k;b<=Math.min(100,18*k);b++){
   if(100-b<(pieces-k)*6||100-b>(pieces-k)*18)continue;
-  for(let a=Math.max(0,b-18);a<=b-6;a++){const cost=dp[k-1][a]+(work(a,b)/target-1)**2+.09*((b-a)/(100/pieces)-1)**2-(b===100?0:.48*hint[b]+.42*anchorHint[b]);if(cost<dp[k][b]){dp[k][b]=cost;prev[k][b]=a}}
+  for(let a=Math.max(0,b-18);a<=b-6;a++){const cost=dp[k-1][a]+(work(a,b)/target-1)**2+.09*((b-a)/(100/pieces)-1)**2-(b===100?0:.42*hint[b]+.95*anchorHint[b]);if(cost<dp[k][b]){dp[k][b]=cost;prev[k][b]=a}}
  }
  const points=[100];if(prev[pieces][100]>=0){for(let k=pieces;k>0;k--)points.push(prev[k][points.at(-1)]);points.reverse()}else{points.length=0;for(let i=0;i<=pieces;i++)points.push(Math.round(100*i/pieces))}
- const goals=points.slice(1).map((b,i)=>({a:points[i],b,st:1,desc:"Abschnitt "+(i+1)+" lernen",load:work(points[i],b)/(b-points[i])}));
+ const goals=points.slice(1).map((b,i)=>({a:points[i],b,st:1,desc:"Abschnitt "+(i+1)+" · "+([...new Set((structure?.parts||[]).filter(p=>p.from<b&&p.to>points[i]&&Math.min(p.to,b)-Math.max(p.from,points[i])>=1.5).map(p=>["Cube","Ship","Ball","UFO","Wave","Robot","Spider","Swing"][p.mode]))].join(" → ")||"lernen"),load:work(points[i],b)/(b-points[i])}));
  const sources=[...(structure?["Level-Geometrie (geschätzt)"]:[]),...(anchors.length?["StartPos-Anker (Orientierung)"]:[]),...(marks.length||hard.length?["Manuelle Marker und schwere Stellen"]:[]),...(hotspots.length?["Connect-Fehlversuche"]:[]),...(transitions.length?["Connect-Gamemodes"]:[])];
- return {points,goals,sources,structure,load:w,anchors};
+ // Additional reachable goals are distinct from the mandatory full partition.
+ const extras=[];
+ for(const a of anchors){
+  if(points.some(p=>Math.abs(p-a)<=1)||a>95)continue;
+  const boundary=points.find(p=>p>=a+5&&p<=a+15);
+  const b=Math.min(100,boundary===undefined?a+10:boundary+Math.min(3,100-boundary));
+  if(b-a<5||b-a>18||goals.some(g=>g.a===a&&g.b===b))continue;
+  const score=work(a,b)/(b-a)+Math.max(...hint.slice(a+1,b+1))*.25;
+  extras.push({a,b,st:2,desc:"StartPos · Übergang / Teilabschnitt",score});
+ }
+ extras.sort((a,b)=>b.score-a.score||a.a-b.a);
+ const selectedExtras=[];for(const g of extras)if(selectedExtras.length<4&&!selectedExtras.some(x=>Math.abs(x.a-g.a)<5))selectedExtras.push(g);
+ return {points,goals,extras:selectedExtras.sort((a,b)=>a.a-b.a),sources,structure,load:w,anchors};
 }
 function gdrtAnchorHint(at,anchors=[]){
  if(at===0||at===100)return 0;
@@ -1233,12 +1264,13 @@ function gdrtConsistencyPlan(plan,difficulty=0){
  for(let i=1;i<points.length;i++){let a=Math.max(0,points[i-1]-3),b=Math.min(100,points[i]+3);while(b-a<12){if(a>0)a--;else b++}add(a,b)}
  // Offer nearby real starting points as alternatives, while keeping the
  // original candidates so coverage and every transition remain guaranteed.
- for(const c of [...options])for(const a of plan.anchors||[])if(Math.abs(a-c.a)<=3&&a<c.b&&c.a!==0)add(a,c.b);
+ for(const c of [...options])for(const a of plan.anchors||[])if(Math.abs(a-c.a)<=5&&a<c.b&&c.a!==0&&c.b-a<=maxSpan&&work(a,c.b)<=budget*1.1)add(a,c.b);
+ for(const a of plan.anchors||[])for(const b of points)if(b-a>=12&&b-a<=maxSpan&&work(a,b)<=budget)add(a,b);
  const selected=[],covered=new Set(),linked=new Set(),interior=points.slice(1,-1);
  const cross=(c,p)=>c.a<=p-3&&c.b>=p+3;
  while(covered.size<100||linked.size<interior.length){
   let best=null,score=0;
-  for(const c of options){let gain=0;for(let i=c.a;i<c.b;i++)if(!covered.has(i))gain++;for(const p of interior)if(!linked.has(p)&&cross(c,p))gain+=8;if(!gain)continue;const value=gain+1.5*c.whole-.4*work(c.a,c.b)/budget+.85*gdrtAnchorHint(c.a,plan.anchors);if(value>score){best=c;score=value}}
+  for(const c of options){let gain=0;for(let i=c.a;i<c.b;i++)if(!covered.has(i))gain++;for(const p of interior)if(!linked.has(p)&&cross(c,p))gain+=8;if(!gain)continue;const value=gain+1.5*c.whole-.4*work(c.a,c.b)/budget+2.5*gdrtAnchorHint(c.a,plan.anchors);if(value>score){best=c;score=value}}
   if(!best)break;selected.push(best);for(let i=best.a;i<best.b;i++)covered.add(i);for(const p of interior)if(cross(best,p))linked.add(p);
  }
  const valid=arr=>Array.from({length:100},(_,i)=>i).every(i=>arr.some(c=>c.a<=i&&i<c.b))&&interior.every(p=>arr.some(c=>cross(c,p)));
@@ -1277,7 +1309,7 @@ function gdrtLearningPlanFor(pr,db=DB){
  }
  const data=gdrtSectionCache.get(levelId)||pr.sectionData||null;
  const seenStarts=new Map();for(const r of startObservations){if(r.startPos&&!r.practice&&r.from>0&&r.from<99&&r.timestamp*1000>=pr.created){const at=Math.ceil(r.from);seenStarts.set(at,(seenStarts.get(at)||0)+1)}}
- const measured=[...seenStarts].filter(([,n])=>n>=3).map(([at])=>at);
+ const measured=[...new Set([...(pr.manualStarts||[]),...[...seenStarts].filter(([,n])=>n>=3).map(([at])=>at)])];
  const plan=gdrtLearningPlan(pr.marks,pr.hard,hotspots,byKey(pr.key)?.len,transitions,data,pr.d,measured);
  return {...plan,hotspots,transitions,modeSegments,attempts};
 }
@@ -1286,19 +1318,23 @@ function addT(pr,m,a,b,desc,n,st,custom){a=Math.round(a);b=Math.round(b);if(b-a<
 function gdrtApplyLearningPlan(pr,plan,paid){
  if(pr.lpDone||pr.paused||pr.arch)return false;
  const range=t=>t.a+"-"+t.b;
- const wanted=new Map(plan.goals.map(g=>[range(g),g])),prefix=pr.key+"|learn|";
+ const wanted=new Map([...plan.goals,...(plan.extras||[]).map(g=>({...g,optional:true}))].map(g=>[range(g),g])),prefix=pr.key+"|learn|";
  const paidRanges=new Set(Object.keys(paid).filter(key=>key.startsWith(prefix)&&paid[key]).map(key=>key.slice(prefix.length).split("|")[0]));
  let changed=false;
  pr.tasks=pr.tasks.filter(t=>{
-  if(t.m!=="learn"||t.custom||t.optional)return true;
-  const goal=wanted.get(range(t));if(!goal){changed=true;return false}
-  if(t.desc!==goal.desc||t.st!==1){t.desc=goal.desc;t.st=1;changed=true}
+  if(t.m!=="learn"||t.custom||(t.optional&&!t.anchorGoal&&!t.retired))return true;
+  const goal=wanted.get(range(t));
+  if(!goal){if(t.s==="done"||t.paid||cnt(pr,t)>0){if(!t.retired){t.retired=true;t.optional=true;changed=true}return true}changed=true;return false}
+  if(t.retired){delete t.retired;changed=true}
+  if(!!t.optional!==!!goal.optional||!!t.anchorGoal!==!!goal.optional){if(goal.optional){t.optional=true;t.anchorGoal=true}else{delete t.optional;delete t.anchorGoal}changed=true}
+  if(t.desc!==goal.desc||t.st!==goal.st){t.desc=goal.desc;t.st=goal.st;changed=true}
   return true;
  });
- const existing=new Set(pr.tasks.filter(t=>t.m==="learn"&&!t.optional&&!t.custom).map(range));
- for(const g of plan.goals){
+ const existing=new Set(pr.tasks.filter(t=>t.m==="learn"&&!t.custom).map(range));
+ for(const g of wanted.values()){
   const key=range(g);if(existing.has(key))continue;
-  const task=addT(pr,"learn",g.a,g.b,g.desc,1,1,false);if(!task)continue;
+  const task=addT(pr,"learn",g.a,g.b,g.desc,1,g.st,false);if(!task)continue;
+  if(g.optional){task.optional=true;task.anchorGoal=true}
   task.n=gdrtRequiredReps(task,plan.attempts,pr.created);
   if(cnt(pr,task)>=task.n){task.s="done";task.paid=1}
   if(paidRanges.has(key))task.paid=1;
@@ -1312,8 +1348,13 @@ function genCons(pr,plan=gdrtLearningPlanFor(pr)){
  if(sections.length&&sections[0].a===0&&sections.at(-1).b===100&&sections.every((t,i)=>!i||t.a===sections[i-1].b))plan.points=[0,...sections.map(t=>t.b)];
  const desired=gdrtConsistencyPlan(plan,pr.d),ranges=new Set(desired.map(g=>g.a+"-"+g.b));
  let changed=false;
- pr.tasks=pr.tasks.filter(t=>{if(t.m!=="cons"||t.custom||t.optional||ranges.has(t.a+"-"+t.b))return true;changed=true;return false});
- for(const g of desired){const stage=g.b-g.a>30?2:1;const t=addT(pr,"cons",g.a,g.b,stage===2?"Längere Sections verbinden":"Sections verbinden",g.n,stage,false);if(t){t.n=gdrtRequiredReps(t,plan.attempts,pr.created);changed=true}}
+ pr.tasks=pr.tasks.filter(t=>{
+  if(t.m!=="cons"||t.custom||(t.optional&&!t.retired))return true;
+  if(ranges.has(t.a+"-"+t.b)){if(t.retired){delete t.retired;delete t.optional;changed=true}return true}
+  if(t.s==="done"||t.paid||cnt(pr,t)>0){if(!t.retired){t.retired=true;t.optional=true;changed=true}return true}
+  changed=true;return false;
+ });
+ for(const g of desired){const stage=g.b-g.a>30?2:1;const t=addT(pr,"cons",g.a,g.b,stage===2?"Längere Sections verbinden":"Sections verbinden",g.n,stage,false);if(t){t.n=gdrtRequiredReps(t,plan.attempts,pr.created);if(cnt(pr,t)>=t.n){t.s="done";t.paid=1}changed=true}}
  if(gdrtAdjustReps(pr,plan.attempts))changed=true;
  return changed;
 }
@@ -1386,9 +1427,10 @@ function sanTrain(t){const o={cur:null,projects:{},paid:{}};if(!t||typeof t!="ob
  for(const[k,p]of Object.entries(t.projects||{}).slice(0,100)){if(!p||typeof p!="object")continue;
   const structure=sanitizeTrainingStructure(p.sectionData);
   const pr={v:2,...(structure?{sectionData:structure}:{}),key:s(p.key||k,60),n:s(p.n,120),d:n(p.d,-50,100,0),created:n(p.created,0,9e15,0),paused:!!p.paused,arch:n(p.arch,0,9e15,0),mode:p.mode==="zero"?"zero":p.mode=="cons"?"cons":"learn",planV:p.planV===4?4:p.planV===3?3:0,lpDone:p.lpDone?1:0,cpDone:p.cpDone?1:0,
+   manualStarts:[...new Set(arr(p.manualStarts).filter(x=>Number.isFinite(x)&&x>0&&x<99))].sort((a,b)=>a-b).slice(0,40),
    marks:arr(p.marks).slice(0,20).map(m=>({at:n(m.at,1,99,0),label:s(m.label,40)})).filter(m=>m.at>0),
    hard:arr(p.hard).slice(0,30).map(h=>({a:n(h.a,0,100,0),b:n(h.b,0,100,0),note:s(h.note,100)})).filter(h=>h.b>h.a),
-   tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,...(x.optional&&x.m==='learn'?{optional:true}:{}),paid:x.paid?1:0,...(Number.isInteger(x.autoBase)&&x.autoBase>=1&&x.autoBase<=50?{autoBase:x.autoBase}:{}),...(["hard","strong"].includes(x.autoReason)?{autoReason:x.autoReason}:{}),at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
+   tasks:arr(p.tasks).slice(0,300).map(x=>({id:s(x.id||uid(),20),m:x.m=="cons"?"cons":"learn",a:n(x.a,0,100,0),b:n(x.b,0,100,100),desc:s(x.desc,150),n:n(x.n!=null?x.n:x.goal,1,50,1),st:n(x.st,1,9,1),s:["done","skip"].includes(x.s)?x.s:"open",custom:!!x.custom,...(x.optional?{optional:true}:{}),...(x.anchorGoal&&x.m==="learn"?{anchorGoal:true}:{}),...(x.retired?{retired:true,optional:true}:{}),paid:x.paid?1:0,...(Number.isInteger(x.autoBase)&&x.autoBase>=1&&x.autoBase<=50?{autoBase:x.autoBase}:{}),...(["hard","strong"].includes(x.autoReason)?{autoReason:x.autoReason}:{}),at:n(x.at,0,9e15,0)})).filter(x=>x.b>x.a),
    runs:arr(p.runs).slice(-1500).filter(r=>r&&r.ok!==0&&r.ok!==false).map(r=>({t:n(r.t,0,9e15,0),a:n(r.a,0,100,0),b:n(r.b,0,100,100),c:n(r.c,1,50,1),...(/^[a-f0-9]{32}$/.test(r.connectUid)&&typeof r.practice==="boolean"&&typeof r.startPos==="boolean"?{connectUid:r.connectUid,practice:r.practice,startPos:r.startPos}:{})})).filter(r=>r.b>r.a)};o.projects[s(k,60)]=pr}
  for(const k of Object.keys(t.paid||{}).slice(0,5000))o.paid[s(k,120)]=1;o.cur=o.projects[t.cur]?t.cur:null;return o}
 function gdrtSectionEvidence(runs,cuts){
@@ -1416,10 +1458,10 @@ function gdrtEvidenceHtml(pr,plan){
   open.filter(t=>remaining(t)>0).sort((a,b)=>a.st-b.st||remaining(a)-remaining(b)||a.a-b.a)
    .map(task=>({task,left:remaining(task)}))[0];
  const sources=plan.sources.join(" + ")||"Prozentbasierte Aufteilung";
- const preview=pr.lpDone?"":`<details id="learningPlanPreview"><summary>Lernplan ansehen (${plan.goals.length} Vorschläge)</summary>
- ${plan.goals.map(g=>`<div class="row"><b>${g.a}–${g.b} %</b><span class="note">${esc(g.desc)}</span></div>`).join("")}
- <p class="note">Automatische Lernziele entsprechen den erkannten Sections. Gespeicherte Runs und XP bleiben erhalten.</p>
- <button class="lk" id="adoptLearningPlan" ${pr.paused?"disabled":""}>Lernplan übernehmen</button></details>`;
+ const preview=pr.cpDone?"":`<details id="learningPlanPreview"><summary>Trainingsplan ansehen (${pr.lpDone?gdrtConsistencyPlan(plan,pr.d).length:plan.goals.length+(plan.extras||[]).length} Vorschläge)</summary>
+ ${(pr.lpDone?gdrtConsistencyPlan(plan,pr.d).map(g=>({...g,desc:"Sections verbinden"})):[...plan.goals,...(plan.extras||[])]).map(g=>`<div class="row"><b>${g.a}–${g.b} %</b><span class="note">${esc(g.desc)}</span></div>`).join("")}
+ <p class="note">Automatische Lernziele entsprechen den erkannten Sections. StartPos-Zusatzruns sind optional. Gespeicherte Runs, begonnene und erledigte Ziele sowie XP bleiben erhalten.</p>
+ <button class="lk" id="adoptLearningPlan" ${pr.paused?"disabled":""}>Trainingsplan übernehmen</button></details>`;
  const structure=plan.structure?`<details><summary>Erkannte Gameplay-Parts (${plan.structure.parts.length})</summary><p class="note">Geschätzte Portalpositionen aus der originalen Level-Geometrie · keine verifizierten Creator-Grenzen.</p>${plan.structure.parts.map(p=>`<div class="row"><b>${p.from.toFixed(2)}–${p.to.toFixed(2)} %</b><span>${esc(gdrtSectionsModule?.partLabel(p)||["Cube","Ship","Ball","UFO","Wave","Robot","Spider","Swing"][p.mode])}</span></div>`).join("")}</details>`:"";
  const changeList=plan.transitions.length?`<details><summary>Beobachtete Gamemode-Wechsel (${plan.transitions.length})</summary>${plan.transitions.map(x=>`<div class="row"><b>ca. ${x.at} %</b> <span>${esc(x.label)}</span></div>`).join("")}</details>`:"<p class=\"note\">Für dieses Level sind noch keine Gamemode-Wechsel aufgezeichnet.</p>";
  const modes=plan.modeSegments.length?`<details><summary>Gamemodes im längsten beobachteten Run</summary>${plan.modeSegments.map(x=>`<div class="row"><b>${perfFormat(x.from)} – ${perfFormat(x.to)}</b> <span>${esc(x.label)}</span></div>`).join("")}</details>`:"";
@@ -1710,7 +1752,7 @@ $("performanceCenter").addEventListener("change",e=>{
 // Darstellung Training
 function tline(pr){const hs=pr.hard.map(h=>`<rect x="${h.a}" y="0" width="${h.b-h.a}" height="9" fill="#ef4444aa"/>`).join(""),ok=union(pr).map(v=>`<rect x="${v[0]}" y="12" width="${v[1]-v[0]}" height="9" fill="#22d3ee99"/>`).join(""),mk=pr.marks.map(m=>`<rect x="${m.at}" y="0" width=".6" height="22" fill="#fff9"/>`).join("");
  return `<svg viewBox="0 0 100 22" preserveAspectRatio="none" style="width:100%;height:36px;background:var(--p2);border-radius:8px">${hs}${ok}${mk}</svg><div class="note"><span style="color:#ef4444">■</span> schwere Stellen · <span style="color:var(--ac2)">■</span> von dir geschaffte Bereiche · <span>│</span> Marker</div>`}
-function goalCard(pr,t){const c=Math.min(cnt(pr,t),t.n),open=t.s=="open";return `<div class="tk ${open?"":"dn"}"><div class="row"><b>${t.a}–${t.b} %</b><span class="tg">Stufe ${t.st}</span>${t.optional?'<span class="tg">Zusatzrun</span>':""}${t.custom?'<span class="tg">eigene</span>':""}${t.s=="done"?'<span class="tg">erledigt</span>':t.s=="skip"?'<span class="tg">übersprungen</span>':""}</div><div class="note">${esc(t.desc)}${t.autoReason?` · Adaptiv: ${t.autoReason==="strong"&&t.autoBase===t.n?t.n+1:t.autoBase} → ${t.n} Erfolge (${t.autoReason==="hard"?"beobachtete Schwierigkeit":"hohe beobachtete Sicherheit"})`:""}</div><div class="prog"><i style="width:${t.s=="open"?c/t.n*100:100}%"></i></div><div class="note">${t.s=="open"?c:t.n} / ${t.n} Erfolge in einem Run ${t.a}–${t.b} % oder länger</div><div class="row" style="margin-top:6px">${open?`<button class="lk" data-fill="${t.id}">${uiIcon("target")} Run eintragen</button><button class="lk" data-skip="${t.id}">Überspringen</button>`:`<button class="lk" data-reopen="${t.id}">Wieder öffnen</button>`}<button class="lk icon-button" data-te="${t.id}" aria-label="Ziel bearbeiten" title="Ziel bearbeiten">${uiIcon("edit")}</button><button class="lk icon-button" data-td="${t.id}" aria-label="Ziel löschen" title="Ziel löschen">${uiIcon("trash")}</button></div></div>`}
+function goalCard(pr,t){const c=Math.min(cnt(pr,t),t.n),open=t.s=="open";return `<div class="tk ${open?"":"dn"}"><div class="row"><b>${t.a}–${t.b} %</b><span class="tg">Stufe ${t.st}</span>${t.retired?'<span class="tg">Früheres Ziel</span>':t.optional?'<span class="tg">Zusatzrun</span>':""}${t.custom?'<span class="tg">eigene</span>':""}${t.s=="done"?'<span class="tg">erledigt</span>':t.s=="skip"?'<span class="tg">übersprungen</span>':""}</div><div class="note">${esc(t.desc)}${t.autoReason?` · Adaptiv: ${t.autoReason==="strong"&&t.autoBase===t.n?t.n+1:t.autoBase} → ${t.n} Erfolge (${t.autoReason==="hard"?"beobachtete Schwierigkeit":"hohe beobachtete Sicherheit"})`:""}</div><div class="prog"><i style="width:${t.s=="open"?c/t.n*100:100}%"></i></div><div class="note">${t.s=="open"?c:t.n} / ${t.n} Erfolge in einem Run ${t.a}–${t.b} % oder länger</div><div class="row" style="margin-top:6px">${open?`<button class="lk" data-fill="${t.id}">${uiIcon("target")} Run eintragen</button><button class="lk" data-skip="${t.id}">Überspringen</button>`:`<button class="lk" data-reopen="${t.id}">Wieder öffnen</button>`}<button class="lk icon-button" data-te="${t.id}" aria-label="Ziel bearbeiten" title="Ziel bearbeiten">${uiIcon("edit")}</button><button class="lk icon-button" data-td="${t.id}" aria-label="Ziel löschen" title="Ziel löschen">${uiIcon("trash")}</button></div></div>`}
 const ago=t=>{if(!t)return"früher";const d=Math.floor((Date.now()-t)/864e5);return d<=0?"heute":d==1?"gestern":d<30?"vor "+d+" Tagen":new Date(t).toLocaleDateString("de-DE")};
 const lastRun=pr=>pr.runs.length?pr.runs[pr.runs.length-1]:null;
 const lastAct=pr=>{let m=pr.created||0;for(const r of pr.runs)if(r.t>m)m=r.t;for(const t of pr.tasks)if(t.at>m)m=t.at;return m};
@@ -1751,7 +1793,11 @@ function renderTrain(){let migrated=false;for(const p of projs())if(gdrtMigrateT
  <div class="box training-entry" style="margin-bottom:14px"><h3 style="margin-top:0">Run eintragen</h3><details><summary class="note">Buchungsregeln</summary><p class="note">Ein Run zählt für alle vollständig enthaltenen Ziele.</p></details><div class="row"><input id="rA" class="inp" type="number" min="0" max="99" placeholder="von %" style="width:90px"><input id="rB" class="inp" type="number" min="1" max="100" placeholder="bis %" style="width:90px"><input id="rC" class="inp" type="number" min="1" max="50" value="1" title="Anzahl" style="width:70px"><button class="go" style="margin:0;width:auto;padding:9px 16px" id="rGo" ${pr.paused?"disabled":""}>Als erfolgreich eintragen</button></div>${pr.runs.length?`<div class="note" style="margin-top:8px">Letzte Runs: ${pr.runs.slice(-5).reverse().map((r,i)=>`${r.a}–${r.b} %${r.c>1?" ×"+r.c:""} <button class="lk" data-rr="${pr.runs.length-1-i}" style="padding:1px 8px;min-height:0">✕</button>`).join(" · ")}</div>`:""}<div id="trBan"></div></div>
  ${gdrtStartposHtml(l)}
  ${m==="zero"?`<div class="box" style="margin-bottom:14px"><h3 style="margin-top:0">Fortschritt im Level</h3>${tline(pr)}</div>`:""}
- <details id="trainingMarkers" class="box" style="margin-bottom:14px"><summary>Levelstruktur festlegen (optional)</summary><p class="note">Trage bekannte Übergänge oder einen Drop als Marker und schwierige Passagen als Bereiche ein. Die Änderungen erscheinen im Lernplan.</p>${pr.marks.map((x,i)=>`<div class="row" style="margin:4px 0"><b>${x.at} %</b><span class="note" style="flex:1">${esc(x.label)}</span><button class="lk" data-md="${i}">Entfernen</button></div>`).join("")}<div class="row"><input id="mAt" class="inp" type="number" min="1" max="99" placeholder="bei %" style="width:84px"><input id="mLb" class="inp" placeholder="Name (z. B. Drop)" maxlength="40" style="flex:1;min-width:120px"><button class="lk" id="mAdd">Marker hinzufügen</button></div>${pr.hard.map((h,i)=>`<div class="row" style="margin:4px 0"><b>${h.a}–${h.b} %</b><span class="note" style="flex:1">schwer ${esc(h.note)}</span><button class="lk" data-hd="${i}">Entfernen</button></div>`).join("")}<div class="row" style="margin-top:6px"><input id="hA" class="inp" type="number" min="0" max="100" placeholder="schwer von %" style="width:110px"><input id="hB" class="inp" type="number" min="0" max="100" placeholder="bis %" style="width:84px"><input id="hN" class="inp" placeholder="Notiz" maxlength="100" style="flex:1;min-width:100px"><button class="lk" id="hAdd">Stelle hinzufügen</button></div></details>
+ <details id="trainingMarkers" class="box" style="margin-bottom:14px"><summary>Levelstruktur festlegen (optional)</summary><p class="note">Trage bekannte Übergänge oder einen Drop als Marker und schwierige Passagen als Bereiche ein. StartPos-Angaben passen den Trainingsplan direkt an.</p>
+ <div class="row" style="margin:8px 0"><input id="spAt" class="inp" type="number" min="0.1" max="98.9" step="0.1" placeholder="StartPos %" style="width:120px"><button class="lk" id="spAdd" ${pr.paused?"disabled":""}>StartPos hinzufügen</button></div>
+ ${(pr.manualStarts||[]).map((at,i)=>`<div class="row"><b>${at} %</b><button class="lk" data-spremove="${i}" ${pr.paused?"disabled":""}>Entfernen</button></div>`).join("")}
+ ${plan.anchors.length?`<p class="note">Berücksichtigte StartPos-Anker: ${plan.anchors.join(" · ")} %</p>`:""}
+ ${pr.marks.map((x,i)=>`<div class="row" style="margin:4px 0"><b>${x.at} %</b><span class="note" style="flex:1">${esc(x.label)}</span><button class="lk" data-md="${i}">Entfernen</button></div>`).join("")}<div class="row"><input id="mAt" class="inp" type="number" min="1" max="99" placeholder="bei %" style="width:84px"><input id="mLb" class="inp" placeholder="Name (z. B. Drop)" maxlength="40" style="flex:1;min-width:120px"><button class="lk" id="mAdd">Marker hinzufügen</button></div>${pr.hard.map((h,i)=>`<div class="row" style="margin:4px 0"><b>${h.a}–${h.b} %</b><span class="note" style="flex:1">schwer ${esc(h.note)}</span><button class="lk" data-hd="${i}">Entfernen</button></div>`).join("")}<div class="row" style="margin-top:6px"><input id="hA" class="inp" type="number" min="0" max="100" placeholder="schwer von %" style="width:110px"><input id="hB" class="inp" type="number" min="0" max="100" placeholder="bis %" style="width:84px"><input id="hN" class="inp" placeholder="Notiz" maxlength="100" style="flex:1;min-width:100px"><button class="lk" id="hAdd">Stelle hinzufügen</button></div></details>
 `;
  for(const id of expanded)if($(id))$(id).open=true;
  AC($("trAdd"),"Demon suchen …",i=>startTraining(L[i]));animBars($("trC"))}
@@ -1795,8 +1841,18 @@ $("trC").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   if(Object.keys(TR().paid).some(key=>key.startsWith(pr.key+"|learn|"+goal.a+"-"+goal.b+"|")&&TR().paid[key]))goal.paid=1;
   pr.mode="learn";persist();renderTrain();
  }
+ else if(b.id=="spAdd"||d.spremove!=null){
+  if(pr.paused||pr.arch||pr.cpDone)return;
+  pr.manualStarts=pr.manualStarts||[];
+  if(b.id==="spAdd"){const at=Math.round(Number($("spAt").value)*10)/10;if(!(at>0&&at<99)||pr.manualStarts.length>=40){toast("StartPos zwischen 0 und 99 % (maximal 40 Angaben).");return}if(pr.manualStarts.includes(at)){toast("StartPos bereits vorhanden.");return}pr.manualStarts.push(at);pr.manualStarts.sort((a,b)=>a-b)}
+  else pr.manualStarts.splice(Number(d.spremove),1);
+  const plan=gdrtLearningPlanFor(pr);
+  if(pr.lpDone)genCons(pr,plan);else gdrtApplyLearningPlan(pr,plan,TR().paid);
+  const out={xp:0,done:0,goals:[]};out.xp=evalTasks(pr,out);phase(pr,out);persist();renderTrain();toast("Trainingsplan an StartPos angepasst.");
+ }
  else if(b.id=="adoptLearningPlan"){
-  if(!gdrtApplyLearningPlan(pr,gdrtLearningPlanFor(pr),TR().paid)){toast("Lernplan bereits übernommen.");return}
+  const plan=gdrtLearningPlanFor(pr);
+  if(!(pr.lpDone?genCons(pr,plan):gdrtApplyLearningPlan(pr,plan,TR().paid))){toast("Trainingsplan bereits übernommen.");return}
   const out={xp:0,done:0};phase(pr,out);persist();toast(out.phase?"Lernplan übernommen · "+out.phase+" abgeschlossen":"Lernplan übernommen");renderTrain();
  }
  else if(b.id=="mAdd"){const at=parseInt($("mAt").value);if(!(at>=1&&at<=99)){toast("Bitte eine Position zwischen 1 und 99 % angeben.");return}pr.marks.push({at,label:$("mLb").value.slice(0,40)||at+" %"});persist();renderTrain()}
