@@ -17,7 +17,7 @@ export function decodeReasons(mask){
 export function integrityReport(status,reasons){
   const summary=({clear:'Keine Auffälligkeit gemeldet',assisted:'Cheat erkannt',unknown:'Status unbekannt'})[status]||'Status unbekannt';
   if(reasons?.length)return summary+' · '+reasons.join(' · ');
-  if(reasons===null&&status!=='clear')return summary+' · Keine Detaildiagnose (ältere Mod/Run)';
+  if(reasons===null&&status!=='clear')return summary+' · Keine Detaildiagnose (fehlender oder unbekannter Diagnosecode)';
   if(status!=='clear')return summary+' · Kein konkreter Auslöser übermittelt';
   return summary;
 }
