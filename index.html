@@ -2227,7 +2227,7 @@ function loadConnect(){
  return connectLoading??=import("./connect-receipts.mjs").then(receipts=>{
   connectReceipts=receipts;gdrtAttemptModule=receipts;
   if(!$("train").classList.contains("hid"))renderTrain();
-  connectFrame.src="./connect-preview.html";
+  connectFrame.src="./connect-preview.html?v=20261210-0212";
  }).catch(error=>{
   connectLoading=null;
   console.error(error);
@@ -2375,7 +2375,7 @@ window.gdrtConnect={
  }
 };
 $("connectOpen").onclick=()=>{
- if(location.protocol==="file:"){window.open("./connect-preview.html","_blank","noopener");return}
+ if(location.protocol==="file:"){window.open("./connect-preview.html?v=20261210-0212","_blank","noopener");return}
  loadConnect();
  connectPanel.hidden=!connectPanel.hidden;
  $("connectOpen").setAttribute("aria-expanded",String(!connectPanel.hidden));
