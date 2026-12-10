@@ -75,3 +75,45 @@ test('irregular StartPos anchors remain optional and preserve full coverage',()=
  const p=plan([],[],[],120,[],{parts:[],startPositions:[1,2,3]},0);
  assert.ok(!p.points.includes(1)&&!p.points.includes(2)&&!p.points.includes(3));
 });
+
+test('StartPos input changes boundaries and can create independent reachable runs',()=>{
+ const base=plan([],[],[],120,[],null,8);
+ const anchored=plan([],[],[],120,[],null,8,[3,21,24,49,89]);
+ assert.notDeepEqual(anchored.points,base.points);
+ assert.ok(anchored.extras.length>0&&anchored.extras.length<=4);
+ for(const g of anchored.extras){assert.ok(anchored.anchors.includes(g.a));assert.ok(g.b-g.a>=5&&g.b-g.a<=18);assert.ok(!anchored.goals.some(t=>t.a===g.a&&t.b===g.b))}
+ validate(anchored,cons(anchored,8));
+ assert.deepEqual(plan([],[],[],120,[],null,8,[]).extras,[]);
+});
+const replan=new Function([clamp,count,planner,html.match(/^function addT.*$/m)[0],
+ html.slice(html.indexOf('function gdrtApplyLearningPlan('),html.indexOf('function gdrtMigrateTraining(')),
+ 'return {gdrtApplyLearningPlan,genCons}'].join('\n'))();
+test('replanning preserves earned and partial progress, retires old goals, removes unstarted ones',()=>{
+ const project={key:'g123',d:8,created:1,lpDone:0,cpDone:0,tasks:[],runs:[]};
+ const first=plan([],[],[],120,[],null,8,[3,21,24,49,89]);
+ replan.gdrtApplyLearningPlan(project,first,{});
+ const completed=project.tasks.find(t=>t.a===0);
+ completed.s='done';completed.paid=1;
+ const history=[{a:completed.a,b:completed.b,c:1}];
+ project.runs=structuredClone(history);
+ const obsolete=project.tasks.find(t=>t.anchorGoal&&t.a===24);
+ assert.ok(obsolete);
+ const second=plan([],[],[],120,[],null,8,[15,35,55,75,95]);
+ assert.ok(replan.gdrtApplyLearningPlan(project,second,{}));
+ assert.ok(project.tasks.includes(completed)&&completed.s==='done'&&completed.paid===1&&completed.retired&&completed.optional);
+ assert.ok(!project.tasks.includes(obsolete));
+ assert.deepEqual(project.runs,history);
+ assert.ok(project.tasks.some(t=>t.anchorGoal&&t.a===95));
+ assert.equal(replan.gdrtApplyLearningPlan(project,second,{}),false);
+ assert.deepEqual(project.tasks.filter(t=>!t.optional).map(t=>[t.a,t.b]).sort((a,b)=>a[0]-b[0]),second.goals.map(t=>[t.a,t.b]));
+});
+test('short portal bursts do not become tiny mandatory goals, sustained mode and dense workload influence plan',()=>{
+ const geometry={parts:[{from:0,to:18,mode:0,cue:0},{from:18,to:19,mode:1,cue:1},{from:19,to:20,mode:2,cue:1},{from:20,to:52,mode:4,cue:1,dual:1,mini:1,speed:3},{from:52,to:100,mode:0,cue:1}],load:Array.from({length:100},(_,i)=>i>=20&&i<52?4:1)};
+ geometry.parts=geometry.parts.map(p=>({dual:0,mini:0,speed:0,...p}));
+ const p=plan([],[],[],120,[],geometry,8);
+ validate(p,cons(p,8));assert.ok(p.goals.some(g=>g.desc.includes('Wave')));
+ const hard=p.goals.filter(g=>g.a>=20&&g.b<=52),easy=p.goals.filter(g=>g.a>=52);
+ assert.ok(hard.length&&easy.length);
+ const mean=arr=>arr.reduce((s,g)=>s+g.b-g.a,0)/arr.length;
+ assert.ok(mean(hard)<mean(easy));
+});
