@@ -9,9 +9,13 @@ const reasonLabels=['Eclipse: aktiver Cheat','Eclipse: Versuch als Cheat markier
   'GD: m_ignoreDamage','GD: m_isIgnoreDamageEnabled','GD: Replay',
   'GD: Spielgeschwindigkeit abweichend/ungültig','GD: Scheduler fehlt oder Messwert ungültig',
   'Eclipse nicht geladen','Eclipse-Version nicht unterstützt','Eclipse-API nicht verfügbar',
-  'GD: Practice-Modus gewechselt','GD: Interner Statuswert ungültig (nicht verifizierbar)'];
+  'GD: Practice-Modus gewechselt','GD: Interner Statuswert ungültig (nicht verifizierbar)',
+  'Buchung: StartPos während des Runs gewechselt','Buchung: Geometrie der Kopie nicht verifiziert',
+  'Buchung: Platformer','Buchung: Editor oder kein Online-Original',
+  'Buchung: Practice auf StartPos-Kopie','Buchung: vor verifiziertem Startpunkt',
+  'Buchung: StartPos-Original nicht im aktiven Training','Buchung: Testmodus oder Speichersperre im Spiel'];
 export function decodeReasons(mask){
-  if(!Number.isInteger(mask)||mask<0||mask>4095)return null;
+  if(!Number.isInteger(mask)||mask<0||mask>1048575)return null;
   return reasonLabels.filter((_,index)=>Boolean(mask&(1<<index)));
 }
 export function integrityReport(status,reasons){
