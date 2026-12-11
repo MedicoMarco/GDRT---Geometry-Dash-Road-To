@@ -202,12 +202,13 @@ test('observed levels returned only for new durable evidence',()=>{
 });
 
 
-test('recognized but unverified StartPos attempts populate heatmap without XP or verified records',()=>{
- const observed={...run,uid:'cccccccccccccccccccccccccccccccc',eligible:false,practice:false,startPos:true,startPosEvidence:true,from:28.2,to:34};
+test('recognized but unverified StartPos attempts book training, never verified records or completion',()=>{
+ const observed={...run,uid:'cccccccccccccccccccccccccccccccc',eligible:false,practice:false,startPos:true,startPosEvidence:true,integrityReasons:['Buchung: Geometrie der Kopie nicht verifiziert'],from:28.2,to:34};
  const result=prepareBookings(db,'p1',snapshot([observed]),{acceptCompletion:()=>true});
  assert.equal(result.state,'prepared');
- assert.equal(result.bookings.length,0);assert.equal(result.completions.length,0);
- assert.equal(Object.keys(readLedger(result.draft)).length,0);
+ assert.equal(result.bookings.length,1);assert.equal(result.completions.length,0);
+ assert.equal(result.bookings[0].record.startPos,true);
+ assert.equal(Object.keys(readLedger(result.draft)).length,1);
  assert.equal(result.draft.profiles.p1.connectRecords,undefined);
  assert.equal(attemptsFor(result.draft,'p1',123).length,0);
  const attempts=attemptsFor(result.draft,'p1',123,{includeApproximate:true});

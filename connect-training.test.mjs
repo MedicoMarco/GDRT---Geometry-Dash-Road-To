@@ -78,3 +78,19 @@ test('sync actual copy IDs with original, cap protocol and never guess ambiguous
  assert.equal(live.startPos,true);
  assert.equal(live.sectionAnalysis,null);
 });
+
+test('clean associated StartPos copies count for personal sections, not full clears',()=>{
+ const evidence={...run,levelId:3979721,eligible:false,practice:false,startPos:true,startPosEvidence:true,integrityReasons:['Buchung: Geometrie der Kopie nicht verifiziert'],from:0,to:10.4};
+ const active={g3979721:{key:'g3979721',created:1796549000000}};
+ const check=(patch={})=>planRun({...evidence,...patch},profile,active,{}).state;
+ assert.equal(check(),'eligible');
+ assert.equal(check({from:0,to:100,end:'complete'}),'practice-full');
+ assert.equal(check({reportedIntegrity:'assisted'}),'assisted');
+ assert.equal(check({reportedIntegrity:'unknown'}),'unknown');
+ assert.equal(check({startPosEvidence:false}),'awaiting-verification');
+ assert.equal(check({practice:true}),'awaiting-verification');
+ assert.equal(check({startPos:false}),'awaiting-verification');
+ assert.equal(check({integrityReasons:null}),'awaiting-verification');
+ assert.equal(check({integrityReasons:[...evidence.integrityReasons,'Buchung: StartPos während des Runs gewechselt']}),'awaiting-verification');
+ assert.equal(check({integrityReasons:[...evidence.integrityReasons,'Buchung: Editor oder kein Online-Original']}),'awaiting-verification');
+});

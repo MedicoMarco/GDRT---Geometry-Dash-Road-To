@@ -1,5 +1,5 @@
 import {decodeSections} from './training-sections.mjs';
-import {planSnapshot} from './connect-training.mjs';
+import {planSnapshot,isAssociatedSection} from './connect-training.mjs';
 import {startPosTarget,trainingLiveSnapshot} from './connect-startpos.mjs';
 import {readLedger} from './connect-receipts.mjs';
 import {decodeModeTrace,validActiveMs} from './training-performance.mjs';
@@ -101,6 +101,9 @@ if (typeof document !== 'undefined') {
   let profiles = {}, owners = {}, ledgerError=false;
   const syncState=document.createElement('p');syncState.id='trainingSyncState';syncState.setAttribute('role','status');syncState.textContent='Trainings-Sync: noch nicht verbunden';el('profileState').after(syncState);
   const labels = {'no-profile':'Kein Profil','invalid':'Ungültig','duplicate':'Bereits gebucht','other-profile':'Anderes Profil','official-level':'Eingebautes Level · nur Live-Anzeige','untracked':'Kein passendes Training','ambiguous-startpos':'StartPos-ID ist mehreren Leveln zugeordnet','paused':'Training pausiert/archiviert','completed-training':'Training abgeschlossen','before-training':'Vor Trainingsbeginn','assisted':'Cheat erkannt','unknown':'Cheat-Status unbekannt','unfinished':'Nicht abgeschlossen','short':'Zu kurz','practice-full':'Kein regulärer Full Run','eligible':'Buchbar','awaiting-verification':'Nur Diagnose / Heatmap','ledger-error':'Buchungsnachweis ungültig'};
+  function runLabel(run,decision){
+    return decision.state==='eligible'&&isAssociatedSection(run)?'Buchbar · StartPos-Training (Geometrie nicht verifiziert)':labels[decision.state]||'Ungeprüft';
+  }
   function readProfiles(){
     try {
       const db=JSON.parse(localStorage.getItem('gdprofiles')||'null');
@@ -157,12 +160,12 @@ if (typeof document !== 'undefined') {
     el('percent').textContent = s.active?s.percent.toFixed(2)+' %':'–';
     el('integrity').textContent = 'Eclipse/GD: '+report(s)+(s.eclipseVersion?' · Eclipse: '+(s.eclipseVersion==='not-loaded'?'nicht geladen':s.eclipseVersion):' · Eclipse-Version nicht übermittelt')+(s.connectVersion?' · Connect: '+s.connectVersion:'');
     el('history').textContent = s.historySaved===true ? 'Lokale Historie: gespeichert · '+s.runs.length+' / 500' : s.historySaved===false?'Lokale Historie: Speicherfehler – GD-Log prüfen':'Ältere Mod-Version · nur RAM';
-    el('runs').textContent = planned.slice().reverse().map(({run:r,decision:d})=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+(startPosTarget(r.levelId)!=null?' → #'+startPosTarget(r.levelId):'')+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r)+' · '+(labels[d.state]||'Ungeprüft')).join('\n')||'–';
+    el('runs').textContent = planned.slice().reverse().map(({run:r,decision:d})=>(r.timestamp?new Date(r.timestamp*1000).toLocaleString('de-DE')+' · ':'')+'#'+r.levelId+(startPosTarget(r.levelId)!=null?' → #'+startPosTarget(r.levelId):'')+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' % · '+r.end+' · '+report(r)+' · ' +runLabel(r,d)).join('\n')||'–';
     const last=planned.findLast(({run})=>run.end==='death'||run.end==='complete');
     updateConnection(connectionStatus,s,last&&{
       range:(last.run.startPos||startPosTarget(last.run.levelId)!=null?'StartPos · ':last.run.practice?'Practice · ':'Normal · ')+last.run.from.toLocaleString('de-DE',{maximumFractionDigits:1})+'–'+
         last.run.to.toLocaleString('de-DE',{maximumFractionDigits:1})+' %',
-      result:['assisted','unknown'].includes(last.decision.state)?report(last.run):(labels[last.decision.state]||'Ungeprüft')
+      result:['assisted','unknown'].includes(last.decision.state)?report(last.run):runLabel(last.run,last.decision)
     });
   };
   function stopBooking(){
