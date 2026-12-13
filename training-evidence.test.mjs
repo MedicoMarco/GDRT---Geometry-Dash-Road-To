@@ -18,7 +18,7 @@ function validate(p,links){
  for(let i=0;i<p.goals.length;i++){let g=p.goals[i];assert.equal(g.a,p.points[i]);assert.equal(g.b,p.points[i+1]);assert.ok(g.b-g.a>=6&&g.b-g.a<=18);assert.equal(g.st,1)}
  for(let i=0;i<100;i++)assert.ok(links.some(g=>g.a<=i&&i<g.b));
  for(const b of p.points.slice(1,-1))assert.ok(links.some(g=>g.a<=b-3&&g.b>=b+3));
- for(const g of links){assert.ok(g.b-g.a>=12&&g.b-g.a<=50);assert.equal(g.n,2);assert.ok(g.b-g.a<100)}
+ for(const g of links){assert.ok(g.b-g.a>=12&&g.b-g.a<=50);assert.equal(g.n,g.st===2?3:2);assert.ok(g.b-g.a<100)}
 }
 test('adaptive fallback covers all sections and connections without 25% or full-clear requirements',()=>{
  for(const seconds of [undefined,80,200])for(const d of [0,8,18]){const p=plan([],[],[],seconds,[],null,d);validate(p,cons(p,d))}
@@ -42,7 +42,7 @@ const api=new Function('const payTask=()=>0,bonus=()=>{},red=()=>false;const gdr
 test('consistency completes before beating the demon',()=>{
  const p={d:18,tasks:[],runs:[],lpDone:1,cpDone:0};api.genCons(p);
  assert.ok(p.tasks.length>0&&p.tasks.every(t=>t.b-t.a<100));
- for(const t of [...p.tasks])api.applyTrainingRun(p,{a:t.a,b:t.b,c:2,t:123,practice:false,startPos:true});
+ for(const t of [...p.tasks])api.applyTrainingRun(p,{a:t.a,b:t.b,c:t.n,t:123,practice:false,startPos:true});
  assert.equal(p.cpDone,1);assert.ok(!p.tasks.some(t=>t.a===0&&t.b===100));
  api.finishTrainingProject(p);assert.ok(p.tasks.some(t=>t.a===0&&t.b===100&&t.s==='done'));
  assert.equal(api.finishTrainingProject(p),false);
@@ -116,4 +116,36 @@ test('short portal bursts do not become tiny mandatory goals, sustained mode and
  assert.ok(hard.length&&easy.length);
  const mean=arr=>arr.reduce((s,g)=>s+g.b-g.a,0)/arr.length;
  assert.ok(mean(hard)<mean(easy));
+});
+
+test('expanded builder has distinct easy, medium and hard goals without a required full clear',()=>{
+ for(const d of [0,8,18]){
+  const p=plan([],[],[],120,[],null,d),links=cons(p,d);
+  assert.ok(links.length>=10&&links.length<=22);
+  for(const stage of [1,2,3])assert.ok(links.some(g=>g.st===stage));
+  assert.equal(new Set(links.map(g=>g.a+'-'+g.b)).size,links.length);
+  const avg=stage=>links.filter(g=>g.st===stage).reduce((s,g)=>s+g.b-g.a,0)/links.filter(g=>g.st===stage).length;
+  assert.ok(avg(1)<avg(3));validate(p,links);
+ }
+});
+const warm=new Function(clamp+'\n'+planner+'\nreturn {gdrtWarmupState,gdrtWarmupProgress,gdrtWarmupPlan}')();
+test('warmup after five hours, stable across renders, optional and session-specific',()=>{
+ const planData=plan([],[],[],120,[],null,8);
+ const last=100000000,now=last+5*3600000;
+ const pr={lpDone:1,cpDone:0,created:last,tasks:planData.goals.map(g=>({...g,m:'learn',s:'done',at:last})),runs:[{a:0,b:50,c:1,t:last}]};
+ assert.equal(warm.gdrtWarmupState(pr,planData,now-1).session,null);
+ const before=structuredClone(pr.tasks);
+ const initial=warm.gdrtWarmupState(pr,planData,now);
+ assert.equal(initial.changed,true);assert.equal(initial.session.goals.length,3);
+ assert.deepEqual(initial.session.goals.map(g=>g.stage),[1,2,3]);
+ assert.ok(initial.session.goals.every(g=>g.b-g.a>=5&&g.b-g.a<=25));
+ assert.deepEqual(pr.tasks,before);
+ assert.ok(warm.gdrtWarmupProgress(pr,initial.session).every(g=>!g.done));
+ const g=initial.session.goals[0];pr.runs.push({a:g.a,b:g.b,c:1,t:now+10});
+ assert.equal(warm.gdrtWarmupState(pr,planData,now+20).changed,false);
+ assert.equal(warm.gdrtWarmupProgress(pr,initial.session)[0].done,true);
+ pr.warmup.dismissed=true;assert.equal(warm.gdrtWarmupState(pr,planData,now+20).session,null);
+ assert.equal(warm.gdrtWarmupState(pr,planData,now+10+5*3600000).changed,true);
+ assert.equal(warm.gdrtWarmupState({...pr,lpDone:0},planData,now).session,null);
+ assert.equal(warm.gdrtWarmupState({...pr,paused:true},planData,now).session,null);
 });
